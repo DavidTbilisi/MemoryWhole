@@ -3,7 +3,7 @@ export const DECKS = [
   { deck: 'pegaudio', name: 'Peg Audio', count: '10 items', icon: '🔊' },
   { deck: 'pegvisual', name: 'Peg Visual', count: '10 items', icon: '👁️' },
   { deck: 'pegmatrix', name: 'Peg Matrix', count: '100 items · Audio × Visual', icon: '🔲' },
-  { deck: 'calendar', name: 'Calendar Months', count: '12 items', icon: '🗓️' },
+  { deck: 'calendar', name: 'Calendar Months', count: '12 archetypes', icon: '🗓️' },
   { deck: 'months', name: 'Month Days', count: 'Georgian ABC · 33 items', icon: '📅' },
   { deck: 'clocks', name: 'Famous Clocks', count: '24 items', icon: '🕐' },
   { deck: 'major', name: 'Major System', count: '100 items', icon: '🔢' },
