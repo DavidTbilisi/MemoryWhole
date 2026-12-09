@@ -18,6 +18,12 @@
         <div class="min-w-0">
           <div class="font-semibold text-base truncate">{{ name }}</div>
           <div class="text-xs text-slate-400">{{ countText }}</div>
+          <div
+            v-tooltip="autoTitle"
+            class="text-[11px] font-semibold truncate"
+            :class="auto.level >= 5 ? 'text-emerald-400' : auto.level === 4 ? 'text-amber-300' : 'text-slate-500'"
+            :aria-label="autoTitle"
+          >{{ autoText }}</div>
         </div>
       </div>
     </div>
@@ -36,6 +42,7 @@
 
 <script>
 import HomeBadge from './HomeBadge.vue'
+import { getDeckAutomaticity } from '../core/automaticity'
 export default {
   name: 'DeckCard',
   components: { HomeBadge },
@@ -52,9 +59,26 @@ export default {
       longPressing: false,
       longPressFired: false,
       touchMoved: false,
+      auto: getDeckAutomaticity(this.deck),
     }
   },
+  computed: {
+    autoText() {
+      if (this.auto.level === null) return 'Automaticity: no data'
+      return this.auto.level === 3 ? 'Automaticity below L4' : `Automaticity L${this.auto.level} / 9`
+    },
+    autoTitle() {
+      return `${this.autoText} (${this.auto.label}). Next gate: ${this.auto.next}`
+    },
+  },
+  mounted() {
+    window.addEventListener('storage', this.refreshAuto)
+    window.addEventListener('mnemonic-stats-updated', this.refreshAuto)
+  },
   methods: {
+    refreshAuto() {
+      this.auto = getDeckAutomaticity(this.deck)
+    },
     onTouchStart() {
       this.touchMoved = false
       this.longPressFired = false
@@ -92,6 +116,8 @@ export default {
     },
   },
   beforeUnmount() {
+    window.removeEventListener('storage', this.refreshAuto)
+    window.removeEventListener('mnemonic-stats-updated', this.refreshAuto)
     this.cancelLongPress()
   },
 }

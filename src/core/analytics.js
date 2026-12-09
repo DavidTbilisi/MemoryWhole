@@ -26,7 +26,7 @@ function sumBy(items, field) {
   return Object.values(items || {}).reduce((acc, cur) => acc + Number(cur?.[field] || 0), 0)
 }
 
-function getWindowedAccuracyFromSessions(sessions = [], windowAttempts = DECK_MASTERY_WINDOW_ATTEMPTS) {
+export function getWindowedAccuracyFromSessions(sessions = [], windowAttempts = DECK_MASTERY_WINDOW_ATTEMPTS) {
   const maxAttempts = Math.max(1, Number(windowAttempts || 0))
   let attempts = 0
   let correct = 0

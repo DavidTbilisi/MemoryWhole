@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest'
+import { automaticityFromStats } from '../../src/core/automaticity.js'
+
+const session = (attempts, correct) => ({ attempts, correct })
+const drill = (correct, wrong) => ({ correct, wrong, accuracy: (correct / (correct + wrong)) * 100 })
+
+describe('automaticityFromStats', () => {
+  it('has no level without answers', () => {
+    expect(automaticityFromStats([], []).level).toBe(null)
+  })
+  it('stays below gate 4 with too few answers or <80%', () => {
+    expect(automaticityFromStats([session(10, 10)], []).level).toBe(3)
+    expect(automaticityFromStats([session(50, 35)], []).level).toBe(3)
+  })
+  it('reaches L4 at 80% over 20+ answers', () => {
+    expect(automaticityFromStats([session(25, 20)], []).level).toBe(4)
+  })
+  it('needs a 90% drill of 10+ answers for L5, judged on the latest qualifying drill', () => {
+    const quiz = [session(100, 95)]
+    expect(automaticityFromStats(quiz, [drill(5, 0)]).level).toBe(4)
+    expect(automaticityFromStats(quiz, [drill(18, 2)]).level).toBe(5)
+    expect(automaticityFromStats(quiz, [drill(14, 6), drill(20, 0)]).level).toBe(4)
+  })
+  it('only counts the last 100 answers', () => {
+    expect(automaticityFromStats([session(100, 50), session(100, 100)], []).level).toBe(3)
+  })
+})
