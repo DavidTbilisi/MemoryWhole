@@ -35,3 +35,8 @@ export function mount(el = '#app', props = {}) {
 if (typeof document !== 'undefined' && document.querySelector('#app')) {
 	mount('#app');
 }
+
+// PWA: offline cache + installable app (production build only, so dev never serves stale files)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+	navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js');
+}

@@ -33,14 +33,14 @@ const PAO10_ACTIONS_DATA = {
 const PAO10_OBJECTS_DATA = {
   "0": "Sword (S)",
   "1": "Torch (T)",
-  "2": "Net (N)",
-  "3": "Map (M)",
+  "2": "Needle (N)",
+  "3": "Mask (M)",
   "4": "Ring (R)",
   "5": "Ladder (L)",
   "6": "Shield (SH)",
   "7": "Goblet (G)",
   "8": "Flag (F)",
-  "9": "Bomb (B)"
+  "9": "Bell (B)"
 }
 
 const PAO10_PEOPLE_IMAGES = {
@@ -72,14 +72,14 @@ const PAO10_ACTIONS_IMAGES = {
 const PAO10_OBJECTS_IMAGES = {
   "0": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Elgin_Marbles_sword.jpg/330px-Elgin_Marbles_sword.jpg",
   "1": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/LitTorch.jpg/330px-LitTorch.jpg",
-  "2": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Purse_net.jpg/330px-Purse_net.jpg",
-  "3": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Around_the_World_in_Eighty_Days_map.jpg/330px-Around_the_World_in_Eighty_Days_map.jpg",
+  "2": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/A_depiction_of_needle.JPG/330px-A_depiction_of_needle.JPG",
+  "3": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Ravensburg_Fasnet_Papierkrattler_2005.jpg/330px-Ravensburg_Fasnet_Papierkrattler_2005.jpg",
   "4": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/The_ring_of_the_Nibelungs_%28Das_Rheingold%29.jpg/330px-The_ring_of_the_Nibelungs_%28Das_Rheingold%29.jpg",
   "5": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Ladder.jpg/330px-Ladder.jpg",
   "6": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Greek_shield_-_cropped.jpg/330px-Greek_shield_-_cropped.jpg",
   "7": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Gold_Goblet%2C_500BC%2C_Iran.jpg/330px-Gold_Goblet%2C_500BC%2C_Iran.jpg",
   "8": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Flag_of_the_United_Kingdom.svg/330px-Flag_of_the_United_Kingdom.svg.png",
-  "9": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Bomb_icon.svg/330px-Bomb_icon.svg.png"
+  "9": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Parts_of_a_Bell.svg/330px-Parts_of_a_Bell.svg.png"
 }
 
 export { PAO10_PEOPLE_DATA, PAO10_ACTIONS_DATA, PAO10_OBJECTS_DATA }

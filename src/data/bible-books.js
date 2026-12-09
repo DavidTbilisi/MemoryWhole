@@ -14,7 +14,7 @@ const BIBLE_BOOKS_DATA = {
   "15":"Ezra",          "16":"Nehemiah",        "17":"Esther",
   // ── Wisdom (18–22) ──────────────────────────────────────────────────
   "18":"Job",           "19":"Psalms",          "20":"Proverbs",
-  "21":"Ecclesiastes",  "22":"Song of Solomon",
+  "21":"Ecclesiastes",  "22":"Song of Songs",
   // ── Major Prophets (23–27) ──────────────────────────────────────────
   "23":"Isaiah",        "24":"Jeremiah",        "25":"Lamentations",
   "26":"Ezekiel",       "27":"Daniel",
@@ -68,7 +68,7 @@ const BIBLE_BOOKS_META = [
   { order:19, book:"Psalms",          ch:150, section:"Wisdom",         major:"Day-Lace", mnemonic:"David sings wrapping sun in lace" },
   { order:20, book:"Proverbs",        ch:31,  section:"Wisdom",         major:"Mat",      mnemonic:"Wisdom written on a mat" },
   { order:21, book:"Ecclesiastes",    ch:12,  section:"Wisdom",         major:"DNA",      mnemonic:"Life loops like broken DNA" },
-  { order:22, book:"Song of Solomon", ch:8,   section:"Wisdom",         major:"Ava",      mnemonic:"Lovers dance around Ava" },
+  { order:22, book:"Song of Songs", ch:8,   section:"Wisdom",         major:"Ava",      mnemonic:"Lovers dance around Ava" },
   // ── Major Prophets ─────────────────────────────────────────────────────
   { order:23, book:"Isaiah",          ch:66,  section:"Maj. Prophets",  major:"Cha-cha",  mnemonic:"Prophet dances cha-cha while shouting" },
   { order:24, book:"Jeremiah",        ch:52,  section:"Maj. Prophets",  major:"Lane",     mnemonic:"Jeremiah cries in a lonely lane" },

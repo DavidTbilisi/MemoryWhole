@@ -38,11 +38,11 @@ const BUNDLED = {
     { bits: '00', label: 'rock', flows: 'data / structure', pickWhen: 'Schema, layout, invariants — things that “sit” as structure more than live traffic.' },
     { bits: '01', label: 'water', flows: 'energy / resources', pickWhen: 'Throughput, budgets, power, capacity — consumables and rates, not message shape.' },
     { bits: '10', label: 'cloud', flows: 'information / signals', pickWhen: 'APIs, configs, telemetry, handshakes — *signaling* and payloads, not the bedrock schema.' },
-    { bits: '11', label: 'stone', flows: 'events / triggers', pickWhen: 'Discrete commits, ticks, incidents — countable state changes rather than continuous flow.' },
+    { bits: '11', label: 'lightning', flows: 'events / triggers', pickWhen: 'Discrete commits, ticks, incidents — countable state changes rather than continuous flow.' },
   ],
   timeOpts: [
     { bits: '00', label: 'red cave', stability: 'permanent', pickWhen: 'Treat as law or bedrock — rarely renegotiated in the story you are encoding.' },
-    { bits: '01', label: 'blue ocean', stability: 'mostly active', pickWhen: 'Long-lived background — usually on, but not as rigid as “never changes”.' },
+    { bits: '01', label: 'blue ocean', stability: 'normally active', pickWhen: 'Long-lived background — usually on, but not as rigid as “never changes”.' },
     { bits: '10', label: 'green sky', stability: 'conditional', pickWhen: 'Holds only under modes, flags, environments, or version branches.' },
     { bits: '11', label: 'purple storm', stability: 'temporal', pickWhen: 'Bursts, deadlines, spikes — explicitly time-bounded windows.' },
   ],
@@ -60,7 +60,7 @@ Concrete arrow tip: name WHO has the initiative on the edge first; that pins Cha
 
 Action (CD): crushing / flowing / spreading / exploding — strength of coupling or transform.
 
-Stream (EF): rock / water / cloud / stone — structure vs throughput vs signals vs discrete events.
+Stream (EF): rock / water / cloud / lightning — structure vs throughput vs signals vs discrete events.
 
 Time (GH): red cave / blue ocean / green sky / purple storm — how stable the relation is in your story.
 

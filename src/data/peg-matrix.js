@@ -1,26 +1,26 @@
 // ── Peg Matrix (00–99) ────────────────────────────────────────────────────────
 // A 10×10 grid that combines two peg systems:
-//   Peg Audio  (tens digit, rhyme-based): 0=Hero  1=Bun   2=Shoe  3=Tree  4=Door
-//                                         5=Hive  6=Sticks 7=Heaven 8=Gate 9=Wine
-//   Peg Visual (units digit, shape-based):0=Ball  1=Paintbrush 2=Swan   3=Heart 4=Yacht
-//                                         5=Hook  6=Bomb  7=Axe   8=Hourglass 9=Balloon
+//   Peg Audio  (tens digit, rhyme-based): 0=Hero  1=Sun   2=Shoe  3=Tree  4=Door
+//                                         5=Hive  6=Sticks 7=Heaven 8=Gate 9=Vine
+//   Peg Visual (units digit, shape-based):0=Donut 1=Magic Wand 2=Swan 3=Sideways Heart 4=Sail
+//                                         5=Hook  6=Cartoon Bomb  7=Axe   8=Hourglass 9=Balloon
 //
 // Quiz answer = "AudioPeg + VisualPeg"  (key = zero-padded two-digit string)
 
 const PEG_AUDIO = {
-  0: 'Hero',   1: 'Bun',    2: 'Shoe',   3: 'Tree',  4: 'Door',
-  5: 'Hive',   6: 'Sticks', 7: 'Heaven', 8: 'Gate',  9: 'Wine'
+  0: 'Hero',   1: 'Sun',    2: 'Shoe',   3: 'Tree',  4: 'Door',
+  5: 'Hive',   6: 'Sticks', 7: 'Heaven', 8: 'Gate',  9: 'Vine'
 };
 
 const PEG_VISUAL = {
-  0: 'Ball',   1: 'Paintbrush', 2: 'Swan',      3: 'Heart',    4: 'Yacht',
-  5: 'Hook',   6: 'Bomb',       7: 'Axe',        8: 'Hourglass', 9: 'Balloon'
+  0: 'Donut',  1: 'Magic Wand', 2: 'Swan',      3: 'Sideways Heart', 4: 'Sail',
+  5: 'Hook',   6: 'Cartoon Bomb',       7: 'Axe',        8: 'Hourglass', 9: 'Balloon'
 };
 
 const PEG_IMAGES = {
   audio: {
     0: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Achilles_fighting_against_Memnon_Leiden_Rijksmuseum_voor_Oudheden.jpg/330px-Achilles_fighting_against_Memnon_Leiden_Rijksmuseum_voor_Oudheden.jpg",
-    1: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Sesame_seed_hamburger_buns.jpg/330px-Sesame_seed_hamburger_buns.jpg",
+    1: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/The_Sun_in_white_light.jpg/330px-The_Sun_in_white_light.jpg",
     2: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Skor_fr%C3%A5n_1700-_till_1960-talet_-_Nordiska_Museet_-_NMA.0056302.jpg/330px-Skor_fr%C3%A5n_1700-_till_1960-talet_-_Nordiska_Museet_-_NMA.0056302.jpg",
     3: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Usamljeni_jasen_-_panoramio_%28cropped%29.jpg/330px-Usamljeni_jasen_-_panoramio_%28cropped%29.jpg",
     4: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/L-door.png/330px-L-door.png",
@@ -28,16 +28,16 @@ const PEG_IMAGES = {
     6: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Une_canne_de_marchand_Ch%C3%A2lus.jpg/330px-Une_canne_de_marchand_Ch%C3%A2lus.jpg",
     7: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Paradiso_Canto_31_%28148200393%29.jpg/330px-Paradiso_Canto_31_%28148200393%29.jpg",
     8: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Gate_of_the_BCR_Headquarters_Building_%28Bucharest%2C_Romania%29.jpg/330px-Gate_of_the_BCR_Headquarters_Building_%28Bucharest%2C_Romania%29.jpg",
-    9: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Red_and_white_wine_in_glass.jpg/330px-Red_and_white_wine_in_glass.jpg"
+    9: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Cabernet_Sauvignon_Gaillac.jpg/330px-Cabernet_Sauvignon_Gaillac.jpg"
   },
   visual: {
-    0: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Many_balls.jpg/330px-Many_balls.jpg",
-    1: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Paintbrushes.jpg/330px-Paintbrushes.jpg",
+    0: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Glazed-Donut.jpg/330px-Glazed-Donut.jpg",
+    1: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/John_William_Waterhouse_-_Magic_Circle.JPG/330px-John_William_Waterhouse_-_Magic_Circle.JPG",
     2: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Mute_Swan_Emsworth2.JPG/330px-Mute_Swan_Emsworth2.JPG",
-    3: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Heart_anterior_exterior_view.png/330px-Heart_anterior_exterior_view.png",
-    4: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Bavaria_Cruiser_45.jpg/330px-Bavaria_Cruiser_45.jpg",
+    3: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Heart_coraz%C3%B3n.svg/330px-Heart_coraz%C3%B3n.svg.png",
+    4: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Chesapeake.jpg/330px-Chesapeake.jpg",
     5: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/KamAZ-53213_Kranaufbau.jpg/330px-KamAZ-53213_Kranaufbau.jpg",
-    6: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Saarlouis_Bombe.jpg/330px-Saarlouis_Bombe.jpg",
+    6: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Bomb_icon.svg/330px-Bomb_icon.svg.png",
     7: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Felling_axe.jpg/330px-Felling_axe.jpg",
     8: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Half-hour_sand_glass_MET_ES268.jpg/330px-Half-hour_sand_glass_MET_ES268.jpg",
     9: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Congrats_bqt.jpg/330px-Congrats_bqt.jpg"

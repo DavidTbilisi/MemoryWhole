@@ -2,7 +2,7 @@
 // Quiz answer = "Sense - Association"
 
 const SEM3_DATA = {
-  "0100":"Vision - Dinosaur",  "0200":"Vision - Nobility",   "0300":"Vision - Moonlight",
+  "0000":"Vision - Snow",      "0100":"Vision - Dinosaur",  "0200":"Vision - Nobility",   "0300":"Vision - Moonlight",
   "0400":"Vision - Ravine",    "0500":"Vision - Lightning",   "0600":"Vision - Church",
   "0700":"Vision - Concorde",  "0800":"Vision - Fire",        "0900":"Vision - Painting",
   "1000":"Sound - Sing",       "1100":"Sound - Drum",         "1200":"Sound - Neigh",
@@ -39,6 +39,7 @@ const SEM3_DATA = {
 
 
 const SEM3_IMAGES = {
+  "0000": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Snowflake_%28lumehelves%29.jpg/330px-Snowflake_%28lumehelves%29.jpg",
   "1000": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Ah_cricket_20122_%287364759010%29.jpg/330px-Ah_cricket_20122_%287364759010%29.jpg",
   "1100": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/DrumMozartRegiment.jpg/330px-DrumMozartRegiment.jpg",
   "1200": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Cob_normand_hennissant.jpg/330px-Cob_normand_hennissant.jpg",
