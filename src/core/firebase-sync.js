@@ -4,6 +4,7 @@ import {
   MASTERY_PEAK_KEY,
   MIXED_RECORDS_KEY,
   PRESSURE_RECORDS_KEY,
+  SESSION_HISTORY_KEY,
   notifyStatsUpdated,
 } from './analytics'
 import {
@@ -97,20 +98,27 @@ function mergeDrillRecords(localRecords, cloudRecords) {
   return merged
 }
 
-// Mixed/pressure runs: both devices add runs independently, so keep the union (newest 100 per deck).
-export function mergeHistoryRecords(localRecords, cloudRecords) {
+// Runs from both devices, each once, newest first: devices add runs independently, so neither side wins.
+function unionRuns(cloudRuns, localRuns, limit) {
+  const runs = new Map()
+  for (const run of [...(cloudRuns || []), ...(localRuns || [])]) runs.set(`${run.ts}:${run.correct}:${run.wrong}`, run)
+  return [...runs.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, limit)
+}
+
+function eachDeck(local, cloud, fn) {
   const merged = {}
-  const decks = new Set([...Object.keys(localRecords || {}), ...Object.keys(cloudRecords || {})])
-
-  for (const deck of decks) {
-    const runs = new Map()
-    for (const run of [...(cloudRecords?.[deck]?.history || []), ...(localRecords?.[deck]?.history || [])]) {
-      runs.set(`${run.ts}:${run.correct}:${run.wrong}`, run)
-    }
-    merged[deck] = { history: [...runs.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 100) }
-  }
-
+  for (const deck of new Set([...Object.keys(local || {}), ...Object.keys(cloud || {})])) merged[deck] = fn(local?.[deck], cloud?.[deck])
   return merged
+}
+
+// Mixed/pressure records: { deck: { history: [run] } }, newest 100 kept (as recorded in analytics.js).
+export function mergeHistoryRecords(localRecords, cloudRecords) {
+  return eachDeck(localRecords, cloudRecords, (l, c) => ({ history: unionRuns(c?.history, l?.history, 100) }))
+}
+
+// Session history: { deck: [session] }, newest 20 kept (as recordSession does).
+export function mergeSessionHistory(localHistory, cloudHistory) {
+  return eachDeck(localHistory, cloudHistory, (l, c) => unionRuns(c, l, 20))
 }
 
 function mergeDeckOverrideMaps(localOverrides, cloudOverrides, localTs, cloudTs) {
@@ -159,6 +167,7 @@ export async function syncCloudForCurrentUser() {
     cloudDeckSavedAt,
     cloudMixedRecords,
     cloudPressureRecords,
+    cloudSessionHistory,
   ] = await Promise.all([
     loadUserData('analytics'),
     loadUserData('deckStats'),
@@ -171,6 +180,7 @@ export async function syncCloudForCurrentUser() {
     loadUserData('deckSavedAt'),
     loadUserData('mixedRecords'),
     loadUserData('pressureRecords'),
+    loadUserData('sessionHistory'),
   ])
 
   const localAnalytics = readJson(ANALYTICS_KEY, {})
@@ -184,6 +194,7 @@ export async function syncCloudForCurrentUser() {
   const localDeckSavedAt = readJson(DECK_SAVED_AT_KEY, {})
   const mergedMixedRecords = mergeHistoryRecords(readJson(MIXED_RECORDS_KEY, {}), cloudMixedRecords || {})
   const mergedPressureRecords = mergeHistoryRecords(readJson(PRESSURE_RECORDS_KEY, {}), cloudPressureRecords || {})
+  const mergedSessionHistory = mergeSessionHistory(readJson(SESSION_HISTORY_KEY, {}), cloudSessionHistory || {})
 
   const mergedDeckSavedAt = mergeSavedAtTimestamps(localDeckSavedAt, cloudDeckSavedAt || {})
 
@@ -207,6 +218,7 @@ export async function syncCloudForCurrentUser() {
   writeJson(DECK_SAVED_AT_KEY, mergedDeckSavedAt)
   writeJson(MIXED_RECORDS_KEY, mergedMixedRecords)
   writeJson(PRESSURE_RECORDS_KEY, mergedPressureRecords)
+  writeJson(SESSION_HISTORY_KEY, mergedSessionHistory)
 
   notifyStatsUpdated()
   if (typeof window !== 'undefined') {
@@ -225,6 +237,7 @@ export async function syncCloudForCurrentUser() {
     saveUserData('deckSavedAt', mergedDeckSavedAt),
     saveUserData('mixedRecords', mergedMixedRecords),
     saveUserData('pressureRecords', mergedPressureRecords),
+    saveUserData('sessionHistory', mergedSessionHistory),
   ])
 
   return {

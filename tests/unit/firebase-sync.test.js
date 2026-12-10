@@ -22,6 +22,7 @@ vi.mock('../../src/core/analytics', () => ({
   MASTERY_PEAK_KEY: 'masteryPeak_v1',
   MIXED_RECORDS_KEY: 'mixedRecords_v1',
   PRESSURE_RECORDS_KEY: 'pressureRecords_v1',
+  SESSION_HISTORY_KEY: 'sessionHistory_v1',
   notifyStatsUpdated: notifyStatsUpdatedMock,
 }))
 
@@ -153,5 +154,21 @@ describe('mergeHistoryRecords', () => {
     const merged = mergeHistoryRecords(phone, desktop)
     expect(merged.major.history.map((r) => r.ts)).toEqual([3, 2, 1])
     expect(merged.pao.history).toEqual([shared])
+  })
+})
+
+describe('mergeSessionHistory', () => {
+  it('unions sessions per deck and keeps the newest 20', async () => {
+    const { mergeSessionHistory } = await import('../../src/core/firebase-sync')
+    const run = (ts) => ({ ts, correct: 8, wrong: 2, attempts: 10 })
+    const phone = { major: Array.from({ length: 15 }, (_, i) => run(100 + i)) }
+    const desktop = { major: [run(1), run(114)], sem3: [run(5)] }
+    const merged = mergeSessionHistory(phone, desktop)
+    expect(merged.major).toHaveLength(16)
+    expect(merged.major[0].ts).toBe(114)
+    expect(merged.major.at(-1).ts).toBe(1)
+    expect(merged.sem3).toEqual([run(5)])
+    const many = mergeSessionHistory({ d: Array.from({ length: 30 }, (_, i) => run(i)) }, {})
+    expect(many.d).toHaveLength(20)
   })
 })
