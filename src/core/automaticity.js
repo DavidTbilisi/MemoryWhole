@@ -76,3 +76,56 @@ export function getDeckAutomaticity(deck) {
     getDeckPressureRecords(deck).history || [],
   )
 }
+
+// All ten rungs from the wiki table, for the dashboard ladder. Only 4–7 are measured here.
+export const LADDER = [
+  { level: 0, name: 'Unknown', gate: 'Cannot explain' },
+  { level: 1, name: 'Understands', gate: 'Can explain slowly' },
+  { level: 2, name: 'Recognizes with help', gate: 'Needs reference' },
+  { level: 3, name: 'Recognizes alone', gate: 'No reference needed' },
+  { level: 4, name: LEVELS[4], gate: '80% accuracy untimed' },
+  { level: 5, name: LEVELS[5], gate: '90% under timer' },
+  { level: 6, name: LEVELS[6], gate: '90% in mixed deck' },
+  { level: 7, name: LEVELS[7], gate: '90% in pressure mode' },
+  { level: 8, name: 'Transfers', gate: 'Correct in real-world scenario' },
+  { level: 9, name: 'Teaches/debugs others', gate: 'Can diagnose errors in others' },
+]
+
+const pct = (r) => `${Math.round(Number(r.accuracy || 0))}% (${Number(r.correct || 0) + Number(r.wrong || 0)} answers)`
+
+/** Latest measurement behind each app-checked gate, whether or not lower gates are passed. */
+export function gateEvidence(sessions = [], drills = [], mixed = [], pressure = []) {
+  const quiz = getWindowedAccuracyFromSessions(sessions)
+  const drill = drills.find((d) => Number(d.correct || 0) + Number(d.wrong || 0) >= MIN_DRILL_ANSWERS)
+  const mix = mixed.find((m) => Number(m.correct || 0) + Number(m.wrong || 0) >= MIN_MIXED_ANSWERS)
+  const run = pressure.find((r) => r.completed)
+  return {
+    4: quiz.attempts > 0
+      ? `${Math.round((quiz.correct / quiz.attempts) * 100)}% over last ${Math.round(quiz.attempts)} answers`
+      : 'No quiz answers yet',
+    5: drill ? `Last speed drill ${pct(drill)}` : `No speed drill of ${MIN_DRILL_ANSWERS}+ answers yet`,
+    6: mix ? `Last mixed session ${pct(mix)}` : `No mixed session with ${MIN_MIXED_ANSWERS}+ of this deck's questions yet`,
+    7: run ? `Last full pressure run ${pct(run)}` : pressure.length ? 'Last pressure run not finished' : 'No pressure run yet',
+  }
+}
+
+/** Ladder rows with status: passed / next (the gate to work on) / locked / outside (not measured in the app). */
+export function ladderFromStats(sessions = [], drills = [], mixed = [], pressure = []) {
+  const { level } = automaticityFromStats(sessions, drills, mixed, pressure)
+  const evidence = gateEvidence(sessions, drills, mixed, pressure)
+  const reached = level ?? 3
+  return LADDER.map((rung) => {
+    const measured = rung.level >= 4 && rung.level <= 7
+    const status = !measured ? 'outside' : rung.level <= reached && level !== null ? 'passed' : rung.level === reached + 1 ? 'next' : 'locked'
+    return { ...rung, status, evidence: measured ? evidence[rung.level] : rung.level <= 3 ? 'Self-check: not measured in the app' : 'Happens outside the app' }
+  })
+}
+
+export function getDeckLadder(deck) {
+  return ladderFromStats(
+    getDeckSessionHistory(deck),
+    getDeckDrillRecords(deck).history || [],
+    getDeckMixedRecords(deck).history || [],
+    getDeckPressureRecords(deck).history || [],
+  )
+}

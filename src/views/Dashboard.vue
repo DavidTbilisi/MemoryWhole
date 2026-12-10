@@ -37,6 +37,34 @@
       </div>
     </div>
 
+    <section class="mb-3 rounded-xl border border-amber-500/30 bg-amber-900/10 p-3" aria-labelledby="ladder-title" data-testid="automaticity-ladder">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <div id="ladder-title" class="text-xs uppercase tracking-wider text-amber-200/80">Automaticity ladder</div>
+          <div class="text-sm text-slate-300">{{ automaticity.next }}</div>
+        </div>
+        <div class="shrink-0 whitespace-nowrap rounded-lg border border-amber-500/40 bg-amber-900/20 px-3 py-1 text-sm font-semibold text-amber-100">
+          {{ automaticity.level === null ? 'No data' : automaticity.level >= 4 ? `L${automaticity.level} / 9` : 'Below L4' }}
+        </div>
+      </div>
+      <ol class="flex flex-col-reverse gap-1">
+        <li
+          v-for="rung in ladder"
+          :key="rung.level"
+          class="grid grid-cols-[2.25rem_1fr] items-center gap-2 rounded-lg border px-2 py-1.5 text-sm md:grid-cols-[2.25rem_14rem_11rem_1fr]"
+          :class="rungClass[rung.status]"
+        >
+          <span class="font-black tabular-nums">L{{ rung.level }}</span>
+          <span class="font-semibold">{{ rung.name }}
+            <span class="sr-only">— {{ statusText[rung.status] }}</span>
+            <span aria-hidden="true" class="ml-1 whitespace-nowrap text-xs">{{ statusIcon[rung.status] }}</span>
+          </span>
+          <span class="col-start-2 text-xs opacity-80 md:col-start-auto">{{ rung.gate }}</span>
+          <span class="col-start-2 text-xs opacity-80 md:col-start-auto">{{ rung.evidence }}</span>
+        </li>
+      </ol>
+    </section>
+
     <div class="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-900/10 p-3">
       <div class="mb-2 flex items-center justify-between gap-2">
         <div>
@@ -164,6 +192,7 @@
 import { getAllDeckAnalytics, getDeckAnalytics, getDeckDrillRecords, getDeckPeak, getDeckWeakItems, getDeckCompetitionRecords } from '../core/analytics'
 import { getDeckDataSync } from '../core/deck-loader'
 import { getDeckPrognosis } from '../core/spaced-repetition'
+import { getDeckAutomaticity, getDeckLadder } from '../core/automaticity'
 import DeckAnalyticsChart from '../components/DeckAnalyticsChart.vue'
 import DeckHeatmapCartesian from '../components/DeckHeatmapCartesian.vue'
 
@@ -174,6 +203,14 @@ export default {
   data() {
     return {
       refreshTick: 0,
+      rungClass: {
+        passed: 'border-emerald-500/40 bg-emerald-900/25 text-emerald-100',
+        next: 'border-amber-400/70 bg-amber-900/30 text-amber-100 ring-1 ring-amber-400/60',
+        locked: 'border-slate-700/70 bg-slate-900/40 text-slate-400',
+        outside: 'border-dashed border-slate-700/60 bg-transparent text-slate-500',
+      },
+      statusIcon: { passed: '✓', next: '◀ next', locked: '🔒', outside: '' },
+      statusText: { passed: 'passed', next: 'next gate', locked: 'locked', outside: 'not measured in the app' },
     }
   },
   methods: {
@@ -201,6 +238,8 @@ export default {
   computed: {
     analytics(){ this.refreshTick; return getDeckAnalytics(this.deck || 'major') },
     peak(){ this.refreshTick; return getDeckPeak(this.deck || 'major') },
+    automaticity(){ this.refreshTick; return getDeckAutomaticity(this.deck || 'major') },
+    ladder(){ this.refreshTick; return getDeckLadder(this.deck || 'major') },
     accuracy(){
       const totalAttempts = Number(this.analytics.totalAttempts || 0)
       const totalCorrect = Number(this.analytics.totalCorrect || 0)

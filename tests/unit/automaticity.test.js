@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { automaticityFromStats } from '../../src/core/automaticity.js'
+import { ladderFromStats, automaticityFromStats } from '../../src/core/automaticity.js'
 
 const session = (attempts, correct) => ({ attempts, correct })
 const drill = (correct, wrong) => ({ correct, wrong, accuracy: (correct / (correct + wrong)) * 100 })
@@ -39,5 +39,15 @@ describe('automaticityFromStats', () => {
     expect(automaticityFromStats(...base, [run(20, 0, false)]).level).toBe(6)
     expect(automaticityFromStats(...base, [run(44, 6, true)]).level).toBe(6)
     expect(automaticityFromStats(...base, [run(20, 0, false), run(46, 4, true)]).level).toBe(7)
+  })
+  it('builds a 10-rung ladder with passed / next / locked / outside', () => {
+    const rows = ladderFromStats([session(100, 95)], [drill(19, 1)], [], [])
+    expect(rows).toHaveLength(10)
+    expect(rows.map((r) => r.status)).toEqual([
+      'outside', 'outside', 'outside', 'outside', 'passed', 'passed', 'next', 'locked', 'outside', 'outside',
+    ])
+    expect(rows[5].evidence).toBe('Last speed drill 95% (20 answers)')
+    expect(rows[7].evidence).toBe('No pressure run yet')
+    expect(ladderFromStats([], [], [], []).every((r) => r.status !== 'passed')).toBe(true)
   })
 })
