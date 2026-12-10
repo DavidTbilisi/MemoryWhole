@@ -4,9 +4,11 @@
 //   L4 Acts correctly slowly    — 80% accuracy untimed  → last-100-answer quiz accuracy
 //   L5 Acts correctly under time — 90% under timer      → latest speed drill
 //   L6 Acts correctly under variation — 90% in mixed deck → this deck's share of the latest mixed session
-//   L7 under pressure (90% in pressure mode) has no mode in this app yet, so the ladder stops at L6.
+//   L7 Acts correctly under pressure — 90% in pressure mode → latest completed pressure run
+//      (50 questions = fatigue, 3 s each, near-miss options = noise, no pictures = partial info)
+// L8 (transfer) and L9 (teaching) happen outside the app, so the ladder stops at L7.
 // Levels 0–3 and 8–9 are about explaining, references, transfer and teaching: not visible here.
-import { getDeckDrillRecords, getDeckMixedRecords, getDeckSessionHistory, getWindowedAccuracyFromSessions } from './analytics'
+import { getDeckDrillRecords, getDeckMixedRecords, getDeckPressureRecords, getDeckSessionHistory, getWindowedAccuracyFromSessions } from './analytics'
 
 // shortcut: minimum sample sizes are not in the wiki; raise them if levels feel too easy to reach.
 export const MIN_QUIZ_ANSWERS = 20
@@ -17,9 +19,10 @@ export const LEVELS = {
   4: 'Acts correctly slowly',
   5: 'Acts correctly under time',
   6: 'Acts correctly under variation',
+  7: 'Acts correctly under pressure',
 }
 
-export function automaticityFromStats(sessions = [], drills = [], mixed = []) {
+export function automaticityFromStats(sessions = [], drills = [], mixed = [], pressure = []) {
   const quiz = getWindowedAccuracyFromSessions(sessions)
   if (quiz.attempts === 0) {
     return { level: null, label: 'No data yet', next: `L4: ${MIN_QUIZ_ANSWERS}+ answers at 80% accuracy` }
@@ -52,7 +55,17 @@ export function automaticityFromStats(sessions = [], drills = [], mixed = []) {
         : `L6: 90% on ${MIN_MIXED_ANSWERS}+ of this deck's questions in a mixed session`,
     }
   }
-  return { level: 6, label: LEVELS[6], next: 'L7: 90% in pressure mode (no pressure mode in the app yet)' }
+  const run = pressure.find((r) => r.completed)
+  if (!run || Number(run.accuracy || 0) < 90) {
+    return {
+      level: 6,
+      label: LEVELS[6],
+      next: run
+        ? `L7: 90% over a full pressure run (last ${Math.round(run.accuracy)}%)`
+        : 'L7: 90% over a full 50-question pressure run',
+    }
+  }
+  return { level: 7, label: LEVELS[7], next: 'L8: use it correctly in a real situation, outside the app' }
 }
 
 export function getDeckAutomaticity(deck) {
@@ -60,5 +73,6 @@ export function getDeckAutomaticity(deck) {
     getDeckSessionHistory(deck),
     getDeckDrillRecords(deck).history || [],
     getDeckMixedRecords(deck).history || [],
+    getDeckPressureRecords(deck).history || [],
   )
 }

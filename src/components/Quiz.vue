@@ -3,7 +3,7 @@
     <!-- Header: mobile only — desktop shows title/stats in the right panel -->
     <div class="mb-1 flex items-center justify-between gap-2 md:hidden">
       <h2 class="text-sm font-bold tracking-tight truncate quiz-text-soft">
-        {{ isMixed ? 'Mixed' : isDrillMode ? 'Drill' : 'Quiz' }}: {{ curDeck }}
+        {{ modeName }}: {{ curDeck }}{{ isPressure ? ` · ${answeredCount}/${pressureQuestions}` : '' }}
       </h2>
       <div class="flex items-center gap-2 text-xs shrink-0 quiz-text-soft">
         <span class="text-emerald-400 font-bold">{{ score.correct }}</span>
@@ -84,6 +84,9 @@
               <div class="flex items-center justify-center py-1 sm:py-2 md:py-2 shrink-0 min-h-0">
                 <div v-if="usesStoryPrompt" class="w-full max-h-[38vh] md:max-h-[42vh] overflow-y-auto px-1 text-center">
                   <p class="text-sm sm:text-base md:text-lg font-semibold text-slate-100 leading-snug whitespace-pre-wrap quiz-text-main">{{ heroPromptText }}</p>
+                  <div v-if="isPressure" class="mx-auto mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-slate-800" role="timer" :aria-label="`${pressureSecondsLabel} seconds left`">
+                    <div class="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400" :style="{ width: (pressureLeftMs / pressureMs * 100) + '%' }"></div>
+                  </div>
                   <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
                     <button
                       type="button"
@@ -97,6 +100,9 @@
                 </div>
                 <div v-else class="text-center">
                   <div class="text-5xl sm:text-6xl md:text-7xl font-black leading-none quiz-prompt tabular-nums">{{ heroPromptText }}</div>
+                  <div v-if="isPressure" class="mx-auto mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-slate-800" role="timer" :aria-label="`${pressureSecondsLabel} seconds left`">
+                    <div class="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400" :style="{ width: (pressureLeftMs / pressureMs * 100) + '%' }"></div>
+                  </div>
                   <div class="mt-1 text-[10px] uppercase tracking-widest" :class="feedbackClass">{{ feedback || promptHelperText }}</div>
                 </div>
               </div>
@@ -115,7 +121,11 @@
                   :style="optionSwipeStyle(idx)"
                 >
                   <!-- PAO combined images for 3-digit quiz -->
-                  <div v-if="curDeck === 'pao'" class="absolute inset-x-0 top-0 bottom-9 sm:bottom-10 flex items-stretch justify-center gap-1 px-1 py-1 overflow-hidden rounded-t-lg">
+                  <div v-if="isPressure" class="absolute inset-0 flex items-center justify-center gap-2 rounded-lg px-2 text-center">
+                    <span class="text-[10px] font-bold quiz-text-muted hidden sm:inline">{{ idx + 1 }}</span>
+                    <span class="text-base sm:text-xl font-bold leading-tight" :class="optionLabelClass(opt)">{{ optionDisplayLabel(opt) }}</span>
+                  </div>
+                  <div v-else-if="curDeck === 'pao'" class="absolute inset-x-0 top-0 bottom-9 sm:bottom-10 flex items-stretch justify-center gap-1 px-1 py-1 overflow-hidden rounded-t-lg">
                     <div class="flex-1 min-w-0 flex items-center justify-center">
                       <img :src="paoImageForOption(opt, 'person')" alt="person" class="h-full w-full object-contain rounded" />
                     </div>
@@ -152,7 +162,7 @@
                     <div class="absolute inset-0" :class="optionOverlayClass(opt, idx)"></div>
                   </div>
                   <!-- Label area -->
-                  <div class="absolute inset-x-0 bottom-0 flex items-center px-1.5 sm:px-2 gap-1 quiz-option-label rounded-b-lg" :class="optionLabelRowHeightClass">
+                  <div v-if="!isPressure" class="absolute inset-x-0 bottom-0 flex items-center px-1.5 sm:px-2 gap-1 quiz-option-label rounded-b-lg" :class="optionLabelRowHeightClass">
                     <span class="text-[9px] font-bold shrink-0 hidden sm:inline quiz-text-muted">{{ idx + 1 }}</span>
                     <span class="font-semibold leading-tight" :class="[optionLabelClass(opt), optionLabelTextClass]">{{ optionDisplayLabel(opt) }}</span>
                     <button v-if="curDeck !== 'pao' && optionDueLabel(opt)" class="ml-auto shrink-0 text-[10px] text-slate-500 hover:text-cyan-300 transition-colors" @click.stop="openSrModal(opt)">{{ optionDueLabel(opt) }}</button>
@@ -167,7 +177,7 @@
         <div class="hidden md:flex flex-col gap-2 w-44 shrink-0">
           <!-- Deck info + score -->
           <div class="rounded-xl border quiz-card p-3 shrink-0">
-            <div class="text-[11px] font-bold truncate quiz-text-soft mb-2">{{ isMixed ? 'Mixed' : isDrillMode ? 'Drill' : 'Quiz' }}: {{ curDeck }}</div>
+            <div class="text-[11px] font-bold truncate quiz-text-soft mb-2">{{ modeName }}: {{ curDeck }}{{ isPressure ? ` · ${answeredCount}/${pressureQuestions}` : '' }}</div>
             <div class="flex items-center gap-2">
               <span class="text-emerald-400 font-bold text-sm">{{ score.correct }}<span class="text-[10px] ml-0.5 opacity-70">✓</span></span>
               <span class="text-rose-400 font-bold text-sm">{{ score.wrong }}<span class="text-[10px] ml-0.5 opacity-70">✗</span></span>
@@ -376,7 +386,12 @@ import { getDeckEmojiMapSync, getDeckImagesSync, loadDeckData, makeEmojiFallback
 import { CAST_HELP_DRAWER, CAST_TOOLTIPS } from '../data/cast'
 import { STACKFUND_HELP } from '../data/stack-fundamentals'
 import { createMixedQuizEngine, createQuizEngine, isPromptDeck } from '../core/quiz-engine'
-import { recordDrillResult, recordMixedResult, recordSession } from '../core/analytics'
+import { recordDrillResult, recordMixedResult, recordPressureResult, recordSession } from '../core/analytics'
+
+// Pressure mode (automaticity L7): fatigue = fixed length, time = per-question limit.
+// shortcut: 50 questions and 3 s are not in the wiki; tune them here if the gate feels off.
+const PRESSURE_QUESTIONS = 50
+const PRESSURE_MS = 3000
 import { getDeckReviewState, patchReviewItem } from '../core/spaced-repetition'
 
 export default {
@@ -392,6 +407,10 @@ export default {
     return {
       running: false,
       curDeck: this.deck,
+      pressureLeftMs: PRESSURE_MS,
+      pressureMs: PRESSURE_MS,
+      pressureQuestions: PRESSURE_QUESTIONS,
+      pressureTimer: null,
       mixMaps: {},
       engine: null,
       currentNum: '-',
@@ -455,6 +474,15 @@ export default {
       if (pct < 70) return ''
       return `${farCount} of ${total} items aren't due for 30+ days — this deck is well learned.`
     },
+    isPressure() {
+      return this.mode === 'pressure'
+    },
+    modeName() {
+      return this.isPressure ? 'Pressure' : this.isMixed ? 'Mixed' : this.isDrillMode ? 'Drill' : 'Quiz'
+    },
+    pressureSecondsLabel() {
+      return (Math.max(0, this.pressureLeftMs) / 1000).toFixed(1)
+    },
     isMixed() {
       return this.mixDecks.length >= 2
     },
@@ -494,10 +522,12 @@ export default {
       return `${Math.round((this.score.correct / this.attemptsAnswered) * 100)}%`
     },
     progressPct() {
+      if (this.isPressure) return Math.round((this.answeredCount / PRESSURE_QUESTIONS) * 100)
       if (!this.loopSize) return 0
       return Math.round(((this.questionIndex + 1) / this.loopSize) * 100)
     },
     questionLabel() {
+      if (this.isPressure) return `${Math.min(this.answeredCount + 1, PRESSURE_QUESTIONS)} / ${PRESSURE_QUESTIONS}`
       if (!this.loopSize) return '-'
       return `${this.questionIndex + 1} / ${this.loopSize}`
     },
@@ -578,6 +608,7 @@ export default {
         clearInterval(this.drillTimer)
         this.drillTimer = null
       }
+      this.stopPressureTimer()
       if (this.ergonomicTimer) {
         clearTimeout(this.ergonomicTimer)
         this.ergonomicTimer = null
@@ -679,6 +710,21 @@ export default {
       this.loopSize = st.pool?.length || 0
       this.questionIndex = (st.currentIndex || 0) % (this.loopSize || 1)
       if (!this.answered) this.answerTimeStartMs = Date.now()
+      if (this.isPressure && this.running) this.answered ? this.stopPressureTimer() : this.startPressureTimer()
+    },
+    stopPressureTimer() {
+      if (this.pressureTimer) {
+        clearInterval(this.pressureTimer)
+        this.pressureTimer = null
+      }
+    },
+    startPressureTimer() {
+      this.stopPressureTimer()
+      this.pressureLeftMs = PRESSURE_MS
+      this.pressureTimer = setInterval(() => {
+        this.pressureLeftMs = Math.max(0, this.pressureLeftMs - 100)
+        if (this.pressureLeftMs <= 0 && !this.answered) this.choose(null) // time out = wrong
+      }, 100)
     },
     optionBtnClass(opt, idx) {
       const base = 'relative h-full min-h-0 overflow-hidden rounded-lg border-2 transition duration-150 disabled:cursor-not-allowed'
@@ -929,7 +975,7 @@ export default {
         ? Object.fromEntries(Object.entries(data).filter(([k]) => this.subsetKeys.includes(String(k)) || this.subsetKeys.includes(String(k).padStart(2, '0'))))
         : data
       this.valueToKey = this.buildValueToKeyMap(scoped)
-      this.engine = createQuizEngine(this.curDeck, scoped)
+      this.engine = createQuizEngine(this.curDeck, scoped, { nearMiss: this.isPressure })
     },
     async loadMixedEngine() {
       const dataByDeck = {}
@@ -943,6 +989,12 @@ export default {
         }
       }
       this.engine = createMixedQuizEngine(dataByDeck)
+    },
+    savePressureRun() {
+      const saved = recordSession(this.curDeck, this.engine.state.numStats)
+      const completed = this.answeredCount >= PRESSURE_QUESTIONS
+      recordPressureResult(this.curDeck, { correct: this.score.correct, wrong: this.score.wrong, completed })
+      return { ...saved, mode: 'pressure', completed, pressureQuestions: PRESSURE_QUESTIONS }
     },
     saveMixedSession() {
       const perDeck = Object.entries(this.engine.state.byDeck)
@@ -968,6 +1020,7 @@ export default {
         this.startupError = ''
         if (this.isMixed) await this.loadMixedEngine()
         else await this.loadSingleEngine()
+        if (this.isPressure) this.autoAdvance = true
         this.running = true
         this.streak = 0
         this.attemptsAnswered = 0
@@ -1043,6 +1096,10 @@ export default {
     },
     nextQuestion() {
       if (!this.engine) return
+      if (this.isPressure && this.answeredCount >= PRESSURE_QUESTIONS) {
+        this.finish('complete')
+        return
+      }
       if (this.autoAdvanceTimer) {
         clearTimeout(this.autoAdvanceTimer)
         this.autoAdvanceTimer = null
@@ -1097,7 +1154,9 @@ export default {
                 lastSavedTs: Date.now(),
               }
             })()
-          : this.isMixed
+          : this.isPressure
+            ? this.savePressureRun()
+            : this.isMixed
             ? this.saveMixedSession()
             : recordSession(this.curDeck, this.engine.state.numStats)
 

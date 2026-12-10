@@ -25,7 +25,7 @@
           <HomeView ref="homeView" v-if="view === 'home'" @start="openQuizConfig" @dashboard="openDashboard" @preview="openPreview" @edit="openEditor" @export="exportDeck" @view-ranking-info="showRankingInfo" @instant-start="instantStartQuiz" @open-champion-evaluation="openChampionEvaluation" @open-stack-library="openStackLibrary" @open-mixed="openMixedSetup"/>
           <StackLibraryView v-if="view === 'stack-library'" @back="showHome" @start-drill="onStackStartDrill" @open-training-log="openTrainingLogFromStack" />
           <ChampionEvaluation v-if="view === 'champion-evaluation'" @launch-goal="launchChampionGoal" />
-          <QuizConfig ref="quizConfigView" v-if="view === 'quiz-config'" :deck="activeDeck || 'major'" :auto-recovery="recoveryPreset" @back="goBack" @start="startQuizFromConfig" @start-drill="startDrillFromConfig" @open-competition-setup="openCompetitionSetup" />
+          <QuizConfig ref="quizConfigView" v-if="view === 'quiz-config'" :deck="activeDeck || 'major'" :auto-recovery="recoveryPreset" @back="goBack" @start="startQuizFromConfig" @start-drill="startDrillFromConfig" @start-pressure="startPressureFromConfig" @open-competition-setup="openCompetitionSetup" />
           <CompetitionSetup ref="competitionSetupView" v-if="view === 'competition-setup'" :deck="activeDeck || 'major'" :auto-recovery="recoveryPreset" @back="goBack" @start-competition="startCompetitionFromConfig" @open-quiz-setup="openQuizSetupFromCompetition" />
           <Competition ref="competitionView" v-if="view === 'competition'" :key="competitionKey" :deck="activeDeck || 'major'" :subset-keys="selectedSubsetKeys" :item-count="competitionItemCount" :study-speed-sec="competitionStudySpeed" @back="goBack" @finished="onCompetitionFinished" />
           <CompetitionStats ref="competitionStatsView" v-if="view === 'competition-stats'" :session="session" @back="goBack" @replay="replayCompetition" @dashboard="openDashboardFromStats" />
@@ -775,6 +775,12 @@ export default {
       this.activeDeck = decks[0]
       this.selectedSubsetKeys = []
       this.quizMode = 'mixed'
+      this.view = 'quiz'
+      this.quizKey++
+    },
+    startPressureFromConfig() {
+      this.selectedSubsetKeys = [] // L7 is judged on the whole deck
+      this.quizMode = 'pressure'
       this.view = 'quiz'
       this.quizKey++
     },

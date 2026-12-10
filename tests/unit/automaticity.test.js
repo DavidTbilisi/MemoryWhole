@@ -32,4 +32,12 @@ describe('automaticityFromStats', () => {
     expect(automaticityFromStats(quiz, drills, [drill(17, 3)]).level).toBe(5)
     expect(automaticityFromStats(quiz, drills, [drill(10, 1)]).level).toBe(6)
   })
+  it('needs 90% over a completed pressure run for L7', () => {
+    const base = [[session(100, 95)], [drill(19, 1)], [drill(10, 1)]]
+    const run = (correct, wrong, completed) => ({ ...drill(correct, wrong), completed })
+    expect(automaticityFromStats(...base, []).level).toBe(6)
+    expect(automaticityFromStats(...base, [run(20, 0, false)]).level).toBe(6)
+    expect(automaticityFromStats(...base, [run(44, 6, true)]).level).toBe(6)
+    expect(automaticityFromStats(...base, [run(20, 0, false), run(46, 4, true)]).level).toBe(7)
+  })
 })

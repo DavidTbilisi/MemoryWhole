@@ -47,6 +47,11 @@
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <button v-tooltip="'Start standard quiz mode (Q)'" class="rounded-xl py-4 text-xl font-black bg-gradient-to-r from-violet-600 to-cyan-400" @click="startQuiz">▶ Start Quiz</button>
       <button v-tooltip="'Start timed speed drill mode (W)'" class="rounded-xl py-4 text-xl font-black bg-gradient-to-r from-amber-500 to-rose-500" @click="startDrill">⚡ Speed Drill</button>
+      <button
+        v-tooltip="'Whole deck, 50 questions, 3 s each, look-alike options, no pictures. 90% passes automaticity L7.'"
+        class="rounded-xl py-3 text-lg font-black bg-gradient-to-r from-rose-700 to-slate-700 md:col-span-2"
+        @click="$emit('start-pressure')"
+      >🎯 Pressure run <span class="block text-xs font-semibold opacity-80">50 questions · 3 s each · look-alike options · no pictures</span></button>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-emerald-500/35 bg-emerald-950/20 px-2.5 py-2 text-xs text-slate-300">
@@ -92,7 +97,7 @@ import { DECKS } from '../data/decks'
 
 export default {
   name: 'QuizConfigView',
-  emits: ['back', 'start', 'start-drill', 'open-competition-setup'],
+  emits: ['back', 'start', 'start-drill', 'start-pressure', 'open-competition-setup'],
   props: {
     deck: { type: String, required: true },
     autoRecovery: { type: Boolean, default: false }

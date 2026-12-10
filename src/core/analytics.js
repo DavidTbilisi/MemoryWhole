@@ -9,6 +9,7 @@ export const DRILL_RECORDS_KEY = 'drillRecords_v1'
 export const SESSION_HISTORY_KEY = 'sessionHistory_v1'
 export const EVALUATION_SNAPSHOTS_KEY = 'evaluationSnapshots_v1'
 export const MIXED_RECORDS_KEY = 'mixedRecords_v1'
+export const PRESSURE_RECORDS_KEY = 'pressureRecords_v1'
 export const DECK_MASTERY_WINDOW_ATTEMPTS = 100
 
 function makeSessionEntry(payload = {}) {
@@ -381,4 +382,20 @@ export function recordMixedResult(deck, { correct = 0, wrong = 0, decks = [] } =
 
 export function getDeckMixedRecords(deck) {
   return readJson(MIXED_RECORDS_KEY, {})[deck] || { history: [] }
+}
+
+/** A pressure run (automaticity L7 gate): only runs that reached the full length count. */
+export function recordPressureResult(deck, { correct = 0, wrong = 0, completed = false } = {}) {
+  const records = readJson(PRESSURE_RECORDS_KEY, {})
+  const cur = records[deck] || { history: [] }
+  const attempts = Number(correct) + Number(wrong)
+  const accuracy = attempts > 0 ? Number(((correct / attempts) * 100).toFixed(2)) : 0
+  cur.history = [{ ts: Date.now(), correct: Number(correct), wrong: Number(wrong), accuracy, completed: Boolean(completed) }, ...(cur.history || [])].slice(0, 100)
+  records[deck] = cur
+  writeJson(PRESSURE_RECORDS_KEY, records)
+  return cur
+}
+
+export function getDeckPressureRecords(deck) {
+  return readJson(PRESSURE_RECORDS_KEY, {})[deck] || { history: [] }
 }

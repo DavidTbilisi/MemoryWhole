@@ -22,7 +22,21 @@ function shuffle(items) {
   return out
 }
 
-export function createQuizEngine(deck, dataMap) {
+/** Wrong options: random, or with nearMiss the numerically closest keys (64 → 63, 65, 62…) for interference. */
+function pickWrongs(pool, item, nearMiss) {
+  const others = pool.filter((p) => p.key !== item.key)
+  const target = Number(item.key)
+  if (!nearMiss || !Number.isFinite(target)) return shuffle(others).slice(0, 5)
+  return [...others]
+    .sort((a, b) => {
+      const da = Math.abs(Number(a.key) - target)
+      const db = Math.abs(Number(b.key) - target)
+      return (Number.isFinite(da) ? da : Infinity) - (Number.isFinite(db) ? db : Infinity)
+    })
+    .slice(0, 5)
+}
+
+export function createQuizEngine(deck, dataMap, { nearMiss = false } = {}) {
   let pool = []
 
   const promptTable = PROMPT_DECK_TABLES[deck]
@@ -74,13 +88,8 @@ export function createQuizEngine(deck, dataMap) {
     state.currentAnswer = deck === 'pao' ? item : item.value
     state.currentImages = item.images || {}
 
-    if (deck === 'pao') {
-      const wrongs = shuffle(state.pool.filter((p) => p.key !== item.key)).slice(0, 5)
-      state.options = shuffle([item, ...wrongs])
-    } else {
-      const wrongs = shuffle(state.pool.filter((p) => p.key !== item.key).map((p) => p.value)).slice(0, 5)
-      state.options = shuffle([item.value, ...wrongs])
-    }
+    const wrongs = pickWrongs(state.pool, item, nearMiss)
+    state.options = deck === 'pao' ? shuffle([item, ...wrongs]) : shuffle([item.value, ...wrongs.map((p) => p.value)])
 
     state.answered = false
     state.feedback = ''

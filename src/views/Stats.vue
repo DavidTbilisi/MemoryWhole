@@ -73,6 +73,12 @@
           </ul>
         </template>
         <template v-else>
+          <div v-if="session.mode === 'pressure'" class="mb-1">
+            Automaticity L7 needs 90% over all {{ session.pressureQuestions }} questions:
+            <strong :class="pressurePassed ? 'text-emerald-300' : 'text-rose-300'">
+              {{ !session.completed ? 'run not finished' : pressurePassed ? 'passed' : 'not yet' }}
+            </strong>
+          </div>
           Mastery <strong class="text-cyan-200">{{ session.mastery || 0 }}%</strong> ·
           Peak <strong class="text-violet-200">{{ session.peak || 0 }}%</strong> ·
           Accuracy <strong class="text-emerald-200">{{ regularAccuracyLabel }}</strong>
@@ -135,6 +141,9 @@ export default {
   name: 'StatsView',
   props: { session: Object },
   computed: {
+    pressurePassed() {
+      return Boolean(this.session?.completed) && this.correct / Math.max(1, this.attempts) >= 0.9
+    },
     isMixed() {
       return this.session?.mode === 'mixed'
     },
@@ -143,6 +152,7 @@ export default {
     },
     modeLabel() {
       if (this.session?.mode === 'mixed') return 'Mixed Deck Complete'
+      if (this.session?.mode === 'pressure') return this.session.completed ? 'Pressure Run Complete' : 'Pressure Run Stopped Early (does not count for L7)'
       return this.session?.mode === 'drill' ? 'Speed Drill Complete' : 'Standard Quiz Complete'
     },
     attempts() {
