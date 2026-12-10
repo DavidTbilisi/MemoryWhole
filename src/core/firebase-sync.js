@@ -120,6 +120,14 @@ function mergeSavedAtTimestamps(localTs, cloudTs) {
   return merged
 }
 
+// Short, human reason for a failed sync, shown next to "Sync failed".
+export function syncErrorReason(err) {
+  if (err?.name === 'QuotaExceededError') return 'device storage full'
+  if (err?.code) return String(err.code).replace(/^firestore\//, '')
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
+  return String(err?.message || err || 'unknown error').slice(0, 60)
+}
+
 export async function syncCloudForCurrentUser() {
   const [
     cloudAnalytics,

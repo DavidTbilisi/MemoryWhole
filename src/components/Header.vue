@@ -62,6 +62,7 @@ export default {
   props: {
     breadcrumbs: { type: Array, default: () => [] },
     syncStatus: { type: String, default: 'neutral' },
+    syncText: { type: String, default: '' },
   },
   emits: ['toggle-shortcuts', 'toggle-drawer', 'breadcrumb-navigate'],
   computed: {
@@ -74,7 +75,7 @@ export default {
     syncDotTitle() {
       if (this.syncStatus === 'info') return 'Syncing...'
       if (this.syncStatus === 'success') return 'Synced'
-      if (this.syncStatus === 'error') return 'Sync failed'
+      if (this.syncStatus === 'error') return this.syncText.startsWith('Sync failed') ? this.syncText : 'Sync failed'
       return ''
     },
     syncLabelClass() {

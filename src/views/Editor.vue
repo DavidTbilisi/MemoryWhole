@@ -271,7 +271,7 @@ import { DECKS } from '../data/decks'
 import { exportDeckPayload, getDeckBaseDataSync, getDeckDefaultIconsSync, getDeckDefaultImagesSync, getDeckIconsSync, getDeckImagesSync, makeEmojiFallbackDataUri, saveDeckEdits, saveDeckIconEdits, saveDeckImageEdits } from '../core/deck-loader'
 import { getDeckReviewState } from '../core/spaced-repetition'
 import { getCurrentUser } from '../core/firebase-auth'
-import { syncCloudForCurrentUser } from '../core/firebase-sync'
+import { syncCloudForCurrentUser, syncErrorReason } from '../core/firebase-sync'
 
 function byDeckKey(a, b) {
   return String(a).localeCompare(String(b), undefined, { numeric: true })
@@ -610,7 +610,7 @@ export default {
           window.dispatchEvent(new CustomEvent('mnemonic-toast', { detail: { message: 'Synced with cloud', type: 'cloud', duration: 2500 } }))
         } catch (err) {
           console.error('Cloud sync after save failed', err)
-          window.dispatchEvent(new CustomEvent('mnemonic-toast', { detail: { message: 'Cloud sync failed', type: 'error' } }))
+          window.dispatchEvent(new CustomEvent('mnemonic-toast', { detail: { message: `Cloud sync failed: ${syncErrorReason(err)}`, type: 'error' } }))
         }
       }
     },

@@ -53,11 +53,8 @@ export async function loadUserData(key) {
   const user = auth.currentUser
   if (!user) return null
 
-  try {
-    const snap = await getDoc(doc(db, 'users', user.uid, 'data', key))
-    if (!snap.exists()) return null
-    return JSON.parse(snap.data().v)
-  } catch {
-    return null
-  }
+  // Errors propagate: a failed read must abort the sync, or the merge would overwrite cloud data with local.
+  const snap = await getDoc(doc(db, 'users', user.uid, 'data', key))
+  if (!snap.exists()) return null
+  return JSON.parse(snap.data().v)
 }

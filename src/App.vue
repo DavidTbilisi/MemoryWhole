@@ -8,6 +8,7 @@
       @navigate-deck="onSideNavNavigateDeck"
       @close-drawer="drawerOpen = false"
       @sync-status="syncStatus = $event"
+      @sync-text="syncText = $event"
       @collapse-change="sideNavCollapsed = $event"
     />
 
@@ -16,6 +17,7 @@
         <Header
           :breadcrumbs="breadcrumbs"
           :syncStatus="syncStatus"
+          :syncText="syncText"
           @toggle-shortcuts="toggleShortcutsHelp"
           @toggle-drawer="drawerOpen = !drawerOpen"
           @breadcrumb-navigate="onBreadcrumbNavigate"
@@ -102,6 +104,7 @@ export default {
       drawerOpen: false,
       sideNavCollapsed: false,
       syncStatus: 'neutral',
+      syncText: '',
       twoFingerSwipeTracking: false,
       twoFingerSwipeTriggered: false,
       twoFingerSwipeMode: '',

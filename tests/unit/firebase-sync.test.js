@@ -120,4 +120,24 @@ describe('syncCloudForCurrentUser', () => {
     const writeMap = new Map(writeJsonMock.mock.calls.map(([key, value]) => [key, value]))
     expect(writeMap.get('deckEdits_v1')).toEqual({ major: {} })
   })
+
+  it('aborts without writing anything when a cloud read fails', async () => {
+    loadUserDataMock.mockResolvedValue({})
+    loadUserDataMock.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
+    readJsonMock.mockReturnValue({})
+
+    const { syncCloudForCurrentUser } = await import('../../src/core/firebase-sync')
+    await expect(syncCloudForCurrentUser()).rejects.toThrow('offline')
+    expect(writeJsonMock).not.toHaveBeenCalled()
+    expect(saveUserDataMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('syncErrorReason', () => {
+  it('names the cause in a few words', async () => {
+    const { syncErrorReason } = await import('../../src/core/firebase-sync')
+    expect(syncErrorReason(new DOMException('full', 'QuotaExceededError'))).toBe('device storage full')
+    expect(syncErrorReason({ code: 'permission-denied' })).toBe('permission-denied')
+    expect(syncErrorReason({ code: 'firestore/invalid-argument' })).toBe('invalid-argument')
+  })
 })

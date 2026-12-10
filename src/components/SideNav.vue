@@ -316,7 +316,7 @@
 
 <script>
 import { onAuthUserChanged, signInWithGoogle, signOutUser } from '../core/firebase-auth'
-import { syncCloudForCurrentUser } from '../core/firebase-sync'
+import { syncCloudForCurrentUser, syncErrorReason } from '../core/firebase-sync'
 import { THEME_OPTIONS, applyTheme, getSavedTheme, getThemeSwatches } from '../core/theme.js'
 
 export default {
@@ -326,7 +326,7 @@ export default {
     activeDeck: { type: Object, default: null },
     drawerOpen: { type: Boolean, default: false }
   },
-  emits: ['navigate', 'navigate-deck', 'close-drawer', 'sync-status', 'collapse-change'],
+  emits: ['navigate', 'navigate-deck', 'close-drawer', 'sync-status', 'sync-text', 'collapse-change'],
   data() {
     return {
       collapsed: false,
@@ -393,6 +393,7 @@ export default {
   },
   watch: {
     statusTone(val) { this.$emit('sync-status', val) },
+    statusText(val) { this.$emit('sync-text', val) },
   },
   mounted() {
     document.addEventListener('click', this.onDocumentClick)
@@ -409,7 +410,7 @@ export default {
           this.statusTone = 'success'
         } catch (err) {
           console.error(err)
-          this.statusText = 'Sync failed'
+          this.statusText = `Sync failed: ${syncErrorReason(err)}`
           this.statusTone = 'error'
         }
       } else {
