@@ -2,6 +2,8 @@ import {
   ANALYTICS_KEY,
   DECK_STATS_KEY,
   MASTERY_PEAK_KEY,
+  MIXED_RECORDS_KEY,
+  PRESSURE_RECORDS_KEY,
   notifyStatsUpdated,
 } from './analytics'
 import {
@@ -95,6 +97,22 @@ function mergeDrillRecords(localRecords, cloudRecords) {
   return merged
 }
 
+// Mixed/pressure runs: both devices add runs independently, so keep the union (newest 100 per deck).
+export function mergeHistoryRecords(localRecords, cloudRecords) {
+  const merged = {}
+  const decks = new Set([...Object.keys(localRecords || {}), ...Object.keys(cloudRecords || {})])
+
+  for (const deck of decks) {
+    const runs = new Map()
+    for (const run of [...(cloudRecords?.[deck]?.history || []), ...(localRecords?.[deck]?.history || [])]) {
+      runs.set(`${run.ts}:${run.correct}:${run.wrong}`, run)
+    }
+    merged[deck] = { history: [...runs.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 100) }
+  }
+
+  return merged
+}
+
 function mergeDeckOverrideMaps(localOverrides, cloudOverrides, localTs, cloudTs) {
   const merged = {}
   const local = localOverrides || {}
@@ -139,6 +157,8 @@ export async function syncCloudForCurrentUser() {
     cloudDeckImages,
     cloudDeckIcons,
     cloudDeckSavedAt,
+    cloudMixedRecords,
+    cloudPressureRecords,
   ] = await Promise.all([
     loadUserData('analytics'),
     loadUserData('deckStats'),
@@ -149,6 +169,8 @@ export async function syncCloudForCurrentUser() {
     loadUserData('deckImages'),
     loadUserData('deckIcons'),
     loadUserData('deckSavedAt'),
+    loadUserData('mixedRecords'),
+    loadUserData('pressureRecords'),
   ])
 
   const localAnalytics = readJson(ANALYTICS_KEY, {})
@@ -160,6 +182,8 @@ export async function syncCloudForCurrentUser() {
   const localDeckImages = readJson(DECK_IMAGES_KEY, {})
   const localDeckIcons = readJson(DECK_ICONS_KEY, {})
   const localDeckSavedAt = readJson(DECK_SAVED_AT_KEY, {})
+  const mergedMixedRecords = mergeHistoryRecords(readJson(MIXED_RECORDS_KEY, {}), cloudMixedRecords || {})
+  const mergedPressureRecords = mergeHistoryRecords(readJson(PRESSURE_RECORDS_KEY, {}), cloudPressureRecords || {})
 
   const mergedDeckSavedAt = mergeSavedAtTimestamps(localDeckSavedAt, cloudDeckSavedAt || {})
 
@@ -181,6 +205,8 @@ export async function syncCloudForCurrentUser() {
   writeJson(DECK_IMAGES_KEY, mergedDeckImages)
   writeJson(DECK_ICONS_KEY, mergedDeckIcons)
   writeJson(DECK_SAVED_AT_KEY, mergedDeckSavedAt)
+  writeJson(MIXED_RECORDS_KEY, mergedMixedRecords)
+  writeJson(PRESSURE_RECORDS_KEY, mergedPressureRecords)
 
   notifyStatsUpdated()
   if (typeof window !== 'undefined') {
@@ -197,6 +223,8 @@ export async function syncCloudForCurrentUser() {
     saveUserData('deckImages', mergedDeckImages),
     saveUserData('deckIcons', mergedDeckIcons),
     saveUserData('deckSavedAt', mergedDeckSavedAt),
+    saveUserData('mixedRecords', mergedMixedRecords),
+    saveUserData('pressureRecords', mergedPressureRecords),
   ])
 
   return {

@@ -20,6 +20,8 @@ vi.mock('../../src/core/analytics', () => ({
   ANALYTICS_KEY: 'analytics_v1',
   DECK_STATS_KEY: 'deckStats_v1',
   MASTERY_PEAK_KEY: 'masteryPeak_v1',
+  MIXED_RECORDS_KEY: 'mixedRecords_v1',
+  PRESSURE_RECORDS_KEY: 'pressureRecords_v1',
   notifyStatsUpdated: notifyStatsUpdatedMock,
 }))
 
@@ -139,5 +141,17 @@ describe('syncErrorReason', () => {
     expect(syncErrorReason(new DOMException('full', 'QuotaExceededError'))).toBe('device storage full')
     expect(syncErrorReason({ code: 'permission-denied' })).toBe('permission-denied')
     expect(syncErrorReason({ code: 'firestore/invalid-argument' })).toBe('invalid-argument')
+  })
+})
+
+describe('mergeHistoryRecords', () => {
+  it('keeps runs from both devices once each, newest first', async () => {
+    const { mergeHistoryRecords } = await import('../../src/core/firebase-sync')
+    const shared = { ts: 1, correct: 9, wrong: 1 }
+    const phone = { major: { history: [{ ts: 3, correct: 5, wrong: 0 }, shared] } }
+    const desktop = { major: { history: [{ ts: 2, correct: 4, wrong: 1 }, shared] }, pao: { history: [shared] } }
+    const merged = mergeHistoryRecords(phone, desktop)
+    expect(merged.major.history.map((r) => r.ts)).toEqual([3, 2, 1])
+    expect(merged.pao.history).toEqual([shared])
   })
 })
