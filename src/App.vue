@@ -22,7 +22,7 @@
         />
 
         <div class="mt-2">
-          <HomeView ref="homeView" v-if="view === 'home'" @start="openQuizConfig" @dashboard="openDashboard" @preview="openPreview" @edit="openEditor" @export="exportDeck" @view-ranking-info="showRankingInfo" @instant-start="instantStartQuiz" @open-champion-evaluation="openChampionEvaluation" @open-stack-library="openStackLibrary"/>
+          <HomeView ref="homeView" v-if="view === 'home'" @start="openQuizConfig" @dashboard="openDashboard" @preview="openPreview" @edit="openEditor" @export="exportDeck" @view-ranking-info="showRankingInfo" @instant-start="instantStartQuiz" @open-champion-evaluation="openChampionEvaluation" @open-stack-library="openStackLibrary" @open-mixed="openMixedSetup"/>
           <StackLibraryView v-if="view === 'stack-library'" @back="showHome" @start-drill="onStackStartDrill" @open-training-log="openTrainingLogFromStack" />
           <ChampionEvaluation v-if="view === 'champion-evaluation'" @launch-goal="launchChampionGoal" />
           <QuizConfig ref="quizConfigView" v-if="view === 'quiz-config'" :deck="activeDeck || 'major'" :auto-recovery="recoveryPreset" @back="goBack" @start="startQuizFromConfig" @start-drill="startDrillFromConfig" @open-competition-setup="openCompetitionSetup" />
@@ -35,9 +35,10 @@
           <Stats ref="statsView" v-if="view === 'stats'" :session="session" @back="goBack" @dashboard="openDashboardFromStats" @replay="replayQuiz" />
           <RankingInfoView ref="rankingInfoView" v-if="view === 'ranking-info'" @back="goBack" @view-leaderboard="openLeaderboard" />
           <LeaderboardView ref="leaderboardView" v-if="view === 'leaderboard'" @back="goBack" />
+          <MixedSetup v-if="view === 'mixed-setup'" :initial="mixDecks" @back="goBack" @start="startMixedQuiz" />
           <TrainingLog v-if="view === 'training-log'" @back="goBack" @dashboard="openDashboard" />
           <div v-if="view === 'quiz'">
-            <Quiz ref="quizView" :key="quizKey" :deck="activeDeck || 'major'" :subset-keys="selectedSubsetKeys" :mode="quizMode" :drill-duration="drillDuration" @back="goBack" @finished="onQuizFinished" />
+            <Quiz ref="quizView" :key="quizKey" :deck="activeDeck || 'major'" :subset-keys="selectedSubsetKeys" :mode="quizMode" :mix-decks="quizMode === 'mixed' ? mixDecks : []" :drill-duration="drillDuration" @back="goBack" @finished="onQuizFinished" />
           </div>
         </div>
 
@@ -69,6 +70,7 @@ import RankingInfoView from './views/RankingInfoView.vue';
 import LeaderboardView from './views/LeaderboardView.vue';
 import Editor from './views/Editor.vue';
 import TrainingLog from './views/TrainingLog.vue';
+import MixedSetup from './views/MixedSetup.vue';
 import Competition from './views/Competition.vue';
 import CompetitionStats from './views/CompetitionStats.vue';
 import ChampionEvaluation from './views/ChampionEvaluation.vue';
@@ -78,7 +80,7 @@ import { publishLeaderboardSnapshot } from './core/firebase-leaderboard'
 
 export default {
   name: 'App',
-  components: { Quiz, Header, SideNav, ShortcutsHelpModal, Toast, HomeView, StackLibraryView, QuizConfig, CompetitionSetup, Dashboard, Preview, Stats, RankingInfoView, LeaderboardView, Editor, TrainingLog, Competition, CompetitionStats, ChampionEvaluation },
+  components: { Quiz, Header, SideNav, ShortcutsHelpModal, Toast, HomeView, StackLibraryView, QuizConfig, CompetitionSetup, Dashboard, Preview, Stats, RankingInfoView, LeaderboardView, Editor, TrainingLog, MixedSetup, Competition, CompetitionStats, ChampionEvaluation },
   data() {
     return {
       view: 'home',
@@ -87,6 +89,7 @@ export default {
       session: null,
       quizKey: 0,
       quizMode: 'quiz',
+      mixDecks: [],
       drillDuration: 60,
       competitionKey: 0,
       competitionItemCount: 10,
@@ -111,7 +114,7 @@ export default {
       const labelFor = (view, deck) => {
         const map = {
           'home': 'Home', 'training-log': 'Training Log', 'ranking-info': 'Ranking',
-          'leaderboard': 'Leaderboard', 'stats': 'Results', 'quiz': 'Quiz',           'quiz-config': 'Setup',
+          'leaderboard': 'Leaderboard', 'stats': 'Results', 'quiz': 'Quiz',           'quiz-config': 'Setup', 'mixed-setup': 'Mixed deck',
           'competition-setup': 'Competition setup',
           'competition': 'Competition', 'competition-stats': 'Competition Results',
           'champion-evaluation': 'Champion Evaluation',
@@ -760,6 +763,18 @@ export default {
     startQuizFromConfig(keys){
       this.selectedSubsetKeys = Array.isArray(keys) ? keys : []
       this.quizMode = 'quiz'
+      this.view = 'quiz'
+      this.quizKey++
+    },
+    openMixedSetup() {
+      this.navigateTo('mixed-setup')
+    },
+    startMixedQuiz(decks) {
+      this.navStack.push({ view: this.view, activeDeck: this.activeDeck })
+      this.mixDecks = decks
+      this.activeDeck = decks[0]
+      this.selectedSubsetKeys = []
+      this.quizMode = 'mixed'
       this.view = 'quiz'
       this.quizKey++
     },

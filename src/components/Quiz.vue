@@ -3,7 +3,7 @@
     <!-- Header: mobile only — desktop shows title/stats in the right panel -->
     <div class="mb-1 flex items-center justify-between gap-2 md:hidden">
       <h2 class="text-sm font-bold tracking-tight truncate quiz-text-soft">
-        {{ isDrillMode ? 'Drill' : 'Quiz' }}: {{ deck }}
+        {{ isMixed ? 'Mixed' : isDrillMode ? 'Drill' : 'Quiz' }}: {{ curDeck }}
       </h2>
       <div class="flex items-center gap-2 text-xs shrink-0 quiz-text-soft">
         <span class="text-emerald-400 font-bold">{{ score.correct }}</span>
@@ -115,7 +115,7 @@
                   :style="optionSwipeStyle(idx)"
                 >
                   <!-- PAO combined images for 3-digit quiz -->
-                  <div v-if="deck === 'pao'" class="absolute inset-x-0 top-0 bottom-9 sm:bottom-10 flex items-stretch justify-center gap-1 px-1 py-1 overflow-hidden rounded-t-lg">
+                  <div v-if="curDeck === 'pao'" class="absolute inset-x-0 top-0 bottom-9 sm:bottom-10 flex items-stretch justify-center gap-1 px-1 py-1 overflow-hidden rounded-t-lg">
                     <div class="flex-1 min-w-0 flex items-center justify-center">
                       <img :src="paoImageForOption(opt, 'person')" alt="person" class="h-full w-full object-contain rounded" />
                     </div>
@@ -127,7 +127,7 @@
                     </div>
                   </div>
                   <!-- 4-part images for binary/hex decks -->
-                  <div v-else-if="deck === 'binary' || deck === 'hex'" class="absolute inset-x-0 top-0 bottom-6 sm:bottom-7 flex items-stretch justify-center gap-0.5 px-1 py-1 overflow-hidden rounded-t-lg">
+                  <div v-else-if="curDeck === 'binary' || curDeck === 'hex'" class="absolute inset-x-0 top-0 bottom-6 sm:bottom-7 flex items-stretch justify-center gap-0.5 px-1 py-1 overflow-hidden rounded-t-lg">
                     <div class="flex-1 min-w-0 flex items-center justify-center">
                       <img :src="partImageForOption(opt, 'person')" alt="person" class="h-full w-full object-contain rounded" @error="onPartImageError($event, opt, 'person')" />
                     </div>
@@ -155,7 +155,7 @@
                   <div class="absolute inset-x-0 bottom-0 flex items-center px-1.5 sm:px-2 gap-1 quiz-option-label rounded-b-lg" :class="optionLabelRowHeightClass">
                     <span class="text-[9px] font-bold shrink-0 hidden sm:inline quiz-text-muted">{{ idx + 1 }}</span>
                     <span class="font-semibold leading-tight" :class="[optionLabelClass(opt), optionLabelTextClass]">{{ optionDisplayLabel(opt) }}</span>
-                    <button v-if="deck !== 'pao' && optionDueLabel(opt)" class="ml-auto shrink-0 text-[10px] text-slate-500 hover:text-cyan-300 transition-colors" @click.stop="openSrModal(opt)">{{ optionDueLabel(opt) }}</button>
+                    <button v-if="curDeck !== 'pao' && optionDueLabel(opt)" class="ml-auto shrink-0 text-[10px] text-slate-500 hover:text-cyan-300 transition-colors" @click.stop="openSrModal(opt)">{{ optionDueLabel(opt) }}</button>
                   </div>
                 </button>
               </div>
@@ -167,7 +167,7 @@
         <div class="hidden md:flex flex-col gap-2 w-44 shrink-0">
           <!-- Deck info + score -->
           <div class="rounded-xl border quiz-card p-3 shrink-0">
-            <div class="text-[11px] font-bold truncate quiz-text-soft mb-2">{{ isDrillMode ? 'Drill' : 'Quiz' }}: {{ deck }}</div>
+            <div class="text-[11px] font-bold truncate quiz-text-soft mb-2">{{ isMixed ? 'Mixed' : isDrillMode ? 'Drill' : 'Quiz' }}: {{ curDeck }}</div>
             <div class="flex items-center gap-2">
               <span class="text-emerald-400 font-bold text-sm">{{ score.correct }}<span class="text-[10px] ml-0.5 opacity-70">✓</span></span>
               <span class="text-rose-400 font-bold text-sm">{{ score.wrong }}<span class="text-[10px] ml-0.5 opacity-70">✗</span></span>
@@ -375,8 +375,8 @@
 import { getDeckEmojiMapSync, getDeckImagesSync, loadDeckData, makeEmojiFallbackDataUri, makeSimpleEmojiFallbackDataUri, saveDeckEdits, saveDeckImageEdits, getDeckDataSync } from '../core/deck-loader'
 import { CAST_HELP_DRAWER, CAST_TOOLTIPS } from '../data/cast'
 import { STACKFUND_HELP } from '../data/stack-fundamentals'
-import { createQuizEngine, isPromptDeck } from '../core/quiz-engine'
-import { recordDrillResult, recordSession } from '../core/analytics'
+import { createMixedQuizEngine, createQuizEngine, isPromptDeck } from '../core/quiz-engine'
+import { recordDrillResult, recordMixedResult, recordSession } from '../core/analytics'
 import { getDeckReviewState, patchReviewItem } from '../core/spaced-repetition'
 
 export default {
@@ -385,11 +385,14 @@ export default {
     deck: { type: String, default: 'major' },
     subsetKeys: { type: Array, default: () => [] },
     mode: { type: String, default: 'quiz' },
-    drillDuration: { type: Number, default: 60 }
+    drillDuration: { type: Number, default: 60 },
+    mixDecks: { type: Array, default: () => [] },
   },
   data() {
     return {
       running: false,
+      curDeck: this.deck,
+      mixMaps: {},
       engine: null,
       currentNum: '-',
       currentPrompt: '',
@@ -452,6 +455,9 @@ export default {
       if (pct < 70) return ''
       return `${farCount} of ${total} items aren't due for 30+ days — this deck is well learned.`
     },
+    isMixed() {
+      return this.mixDecks.length >= 2
+    },
     isDrillMode() {
       return this.mode === 'drill'
     },
@@ -496,17 +502,17 @@ export default {
       return `${this.questionIndex + 1} / ${this.loopSize}`
     },
     usesStoryPrompt() {
-      return isPromptDeck(this.deck)
+      return isPromptDeck(this.curDeck)
     },
     storyRefButtonLabel() {
-      if (this.deck === 'cast') return 'CAST help'
-      if (this.deck === 'stackfund') return 'Stack notes'
+      if (this.curDeck === 'cast') return 'CAST help'
+      if (this.curDeck === 'stackfund') return 'Stack notes'
       return 'Reference'
     },
     promptHelperText() {
-      if (this.deck === 'cast') return 'pick the 8-bit label (AB CD EF GH)'
-      if (this.deck === 'stackfund') return 'pick the best short answer'
-      if (this.deck === 'pao') return `match ${this.currentNum} (3 numbers)`
+      if (this.curDeck === 'cast') return 'pick the 8-bit label (AB CD EF GH)'
+      if (this.curDeck === 'stackfund') return 'pick the best short answer'
+      if (this.curDeck === 'pao') return `match ${this.currentNum} (3 numbers)`
       return 'match this'
     },
     heroPromptText() {
@@ -514,27 +520,27 @@ export default {
       return this.currentNum
     },
     refDrawerTitle() {
-      if (this.deck === 'cast') return 'CAST reference'
-      if (this.deck === 'stackfund') return 'Stack fundamentals'
+      if (this.curDeck === 'cast') return 'CAST reference'
+      if (this.curDeck === 'stackfund') return 'Stack fundamentals'
       return 'Reference'
     },
     refDrawerBody() {
-      if (this.deck === 'cast') return CAST_HELP_DRAWER
-      if (this.deck === 'stackfund') return STACKFUND_HELP
+      if (this.curDeck === 'cast') return CAST_HELP_DRAWER
+      if (this.curDeck === 'stackfund') return STACKFUND_HELP
       return ''
     },
     castEdgeTooltip() {
-      if (this.deck !== 'cast' || !this.currentNum) return ''
+      if (this.curDeck !== 'cast' || !this.currentNum) return ''
       return String(CAST_TOOLTIPS[this.currentNum] || '')
     },
     optionLabelRowHeightClass() {
-      if (this.deck === 'pao') return 'h-9 sm:h-10'
-      if (this.deck === 'castrev') return 'h-14 sm:h-16'
+      if (this.curDeck === 'pao') return 'h-9 sm:h-10'
+      if (this.curDeck === 'castrev') return 'h-14 sm:h-16'
       return 'h-6 sm:h-7'
     },
     optionLabelTextClass() {
-      if (this.deck === 'pao') return 'text-[9px] sm:text-[10px] line-clamp-2'
-      if (this.deck === 'castrev') return 'text-[9px] sm:text-[10px] line-clamp-3 text-left'
+      if (this.curDeck === 'pao') return 'text-[9px] sm:text-[10px] line-clamp-2'
+      if (this.curDeck === 'castrev') return 'text-[9px] sm:text-[10px] line-clamp-3 text-left'
       return 'truncate text-[11px] sm:text-xs'
     },
     feedbackClass() {
@@ -633,14 +639,14 @@ export default {
       return true
     },
     optionId(opt) {
-      if (this.deck === 'pao' && opt && typeof opt === 'object') return String(opt.key || '')
+      if (this.curDeck === 'pao' && opt && typeof opt === 'object') return String(opt.key || '')
       return String(opt ?? '')
     },
     isSameOption(left, right) {
       return this.optionId(left) === this.optionId(right)
     },
     optionDisplayLabel(opt) {
-      if (this.deck === 'pao' && opt && typeof opt === 'object') return String(opt.value || '')
+      if (this.curDeck === 'pao' && opt && typeof opt === 'object') return String(opt.value || '')
       return String(opt ?? '')
     },
     paoPlaceholderEmoji(part) {
@@ -649,7 +655,7 @@ export default {
       return '🗡️'
     },
     paoImageForOption(opt, part) {
-      if (this.deck !== 'pao') return ''
+      if (this.curDeck !== 'pao') return ''
       const src = String(opt?.images?.[part] || '').trim()
       if (src) return src
       return makeEmojiFallbackDataUri(this.paoPlaceholderEmoji(part), `No ${part} image`)
@@ -657,7 +663,11 @@ export default {
     syncFromEngine() {
       const st = this.engine?.state
       if (!st) return
-      this.reviewMap = getDeckReviewState(this.deck)
+      if (st.deck && this.mixMaps[st.deck]) {
+        this.curDeck = st.deck
+        Object.assign(this, this.mixMaps[st.deck])
+      }
+      this.reviewMap = getDeckReviewState(this.curDeck)
       this.currentNum = st.currentNum
       this.currentPrompt = st.currentPrompt || ''
       this.currentAnswer = st.currentAnswer
@@ -696,7 +706,7 @@ export default {
       return 'bg-slate-950/55'
     },
     optionKeyForLabel(opt) {
-      if (this.deck === 'pao' && opt && typeof opt === 'object') return String(opt.key || '')
+      if (this.curDeck === 'pao' && opt && typeof opt === 'object') return String(opt.key || '')
       return this.valueToKey[String(opt)] || ''
     },
     reviewItemForKey(rawKey) {
@@ -722,7 +732,7 @@ export default {
     openSrModal(opt) {
       this.srModalTab = 'edit'
       const key = this.optionKeyForLabel(opt)
-      const displayValue = this.deck === 'pao' && opt && typeof opt === 'object'
+      const displayValue = this.curDeck === 'pao' && opt && typeof opt === 'object'
         ? String(opt.value || '')
         : String(opt || '')
       const rawItem = this.reviewItemForKey(key) || {}
@@ -754,17 +764,17 @@ export default {
       const { key, editValue, editImage } = this.srModal
       if (!key) return
       if (editValue && editValue !== this.srModal.value) {
-        const existing = getDeckDataSync(this.deck)
+        const existing = getDeckDataSync(this.curDeck)
         const edits = { ...existing, [key]: editValue }
-        saveDeckEdits(this.deck, edits)
+        saveDeckEdits(this.curDeck, edits)
         // Update local valueToKey map
         this.valueToKey[editValue] = key
         delete this.valueToKey[this.srModal.value]
       }
       if (editImage !== undefined) {
-        const existingImages = getDeckImagesSync(this.deck)
+        const existingImages = getDeckImagesSync(this.curDeck)
         const images = { ...existingImages, [key]: editImage }
-        saveDeckImageEdits(this.deck, images)
+        saveDeckImageEdits(this.curDeck, images)
         this.imageMap = { ...this.imageMap, [key]: editImage }
       }
       this.srModal = null
@@ -775,8 +785,8 @@ export default {
       if (!key || !dueDateInput) return
       const newDueAt = new Date(dueDateInput + 'T00:00:00').getTime()
       if (!Number.isFinite(newDueAt)) return
-      patchReviewItem(this.deck, key, { nextDueAt: newDueAt })
-      this.reviewMap = getDeckReviewState(this.deck)
+      patchReviewItem(this.curDeck, key, { nextDueAt: newDueAt })
+      this.reviewMap = getDeckReviewState(this.curDeck)
       this.srModal = null
     },
     optionDueLabel(opt) {
@@ -832,14 +842,14 @@ export default {
       if (!key) return makeEmojiFallbackDataUri('❓')
 
       let ab, cd, ef, gh
-      if (this.deck === 'binary') {
+      if (this.curDeck === 'binary') {
         const s = String(key)
         const bits8 = (/^[01]{8}$/.test(s)) ? s : Number(s).toString(2).padStart(8, '0')
         ab = bits8.slice(0, 2)
         cd = bits8.slice(2, 4)
         ef = bits8.slice(4, 6)
         gh = bits8.slice(6, 8)
-      } else if (this.deck === 'hex') {
+      } else if (this.curDeck === 'hex') {
         const s = String(key)
         const bits4 = parseInt(s, 16).toString(2).padStart(4, '0')
         ab = bits4.slice(0, 2)
@@ -869,14 +879,14 @@ export default {
 
       const key = this.optionKeyForLabel(opt)
       let ab, cd, ef, gh
-      if (this.deck === 'binary') {
+      if (this.curDeck === 'binary') {
         const s = String(key)
         const bits8 = (/^[01]{8}$/.test(s)) ? s : Number(s).toString(2).padStart(8, '0')
         ab = bits8.slice(0, 2)
         cd = bits8.slice(2, 4)
         ef = bits8.slice(4, 6)
         gh = bits8.slice(6, 8)
-      } else if (this.deck === 'hex') {
+      } else if (this.curDeck === 'hex') {
         const s = String(key)
         const bits4 = parseInt(s, 16).toString(2).padStart(4, '0')
         ab = bits4.slice(0, 2)
@@ -910,18 +920,54 @@ export default {
       }
       return out
     },
+    async loadSingleEngine() {
+      const data = await loadDeckData(this.curDeck)
+      this.imageMap = getDeckImagesSync(this.curDeck)
+      this.emojiMap = getDeckEmojiMapSync(this.curDeck)
+      this.reviewMap = getDeckReviewState(this.curDeck)
+      const scoped = this.subsetKeys.length
+        ? Object.fromEntries(Object.entries(data).filter(([k]) => this.subsetKeys.includes(String(k)) || this.subsetKeys.includes(String(k).padStart(2, '0'))))
+        : data
+      this.valueToKey = this.buildValueToKeyMap(scoped)
+      this.engine = createQuizEngine(this.curDeck, scoped)
+    },
+    async loadMixedEngine() {
+      const dataByDeck = {}
+      for (const d of this.mixDecks) {
+        const data = await loadDeckData(d)
+        dataByDeck[d] = data
+        this.mixMaps[d] = {
+          imageMap: getDeckImagesSync(d),
+          emojiMap: getDeckEmojiMapSync(d),
+          valueToKey: this.buildValueToKeyMap(data),
+        }
+      }
+      this.engine = createMixedQuizEngine(dataByDeck)
+    },
+    saveMixedSession() {
+      const perDeck = Object.entries(this.engine.state.byDeck)
+        .map(([deck, s]) => ({ deck, correct: s.score.correct, wrong: s.score.wrong, numStats: s.numStats }))
+        .filter((r) => r.correct + r.wrong > 0)
+      for (const r of perDeck) {
+        recordSession(r.deck, r.numStats)
+        recordMixedResult(r.deck, { correct: r.correct, wrong: r.wrong, decks: this.mixDecks })
+      }
+      return {
+        mode: 'mixed',
+        attempts: this.score.correct + this.score.wrong,
+        correct: this.score.correct,
+        wrong: this.score.wrong,
+        accuracy: this.accuracyPct,
+        perDeck: perDeck.map(({ deck, correct, wrong }) => ({
+          deck, correct, wrong, accuracy: Math.round((correct / (correct + wrong)) * 100),
+        })),
+      }
+    },
     async startQuiz() {
       try {
         this.startupError = ''
-        const data = await loadDeckData(this.deck)
-        this.imageMap = getDeckImagesSync(this.deck)
-        this.emojiMap = getDeckEmojiMapSync(this.deck)
-        this.reviewMap = getDeckReviewState(this.deck)
-        const scoped = this.subsetKeys.length
-          ? Object.fromEntries(Object.entries(data).filter(([k]) => this.subsetKeys.includes(String(k)) || this.subsetKeys.includes(String(k).padStart(2, '0'))))
-          : data
-        this.valueToKey = this.buildValueToKeyMap(scoped)
-        this.engine = createQuizEngine(this.deck, scoped)
+        if (this.isMixed) await this.loadMixedEngine()
+        else await this.loadSingleEngine()
         this.running = true
         this.streak = 0
         this.attemptsAnswered = 0
@@ -1025,8 +1071,8 @@ export default {
               const timeUsedMs = reason === 'timeout'
                 ? totalMs
                 : Math.max(0, totalMs - this.drillTimeLeftMs)
-              recordSession(this.deck, this.engine.state.numStats)
-              const drillTotals = recordDrillResult(this.deck, {
+              recordSession(this.curDeck, this.engine.state.numStats)
+              const drillTotals = recordDrillResult(this.curDeck, {
                 score: this.drillScore,
                 correct: this.score.correct,
                 wrong: this.score.wrong,
@@ -1051,7 +1097,9 @@ export default {
                 lastSavedTs: Date.now(),
               }
             })()
-          : recordSession(this.deck, this.engine.state.numStats)
+          : this.isMixed
+            ? this.saveMixedSession()
+            : recordSession(this.curDeck, this.engine.state.numStats)
 
         this.running = false
         this.engine = null

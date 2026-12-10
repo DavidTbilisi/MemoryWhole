@@ -46,8 +46,8 @@
             <div class="rounded-lg border border-slate-700/70 bg-slate-900/40 p-2">Correct <strong class="block text-emerald-300">{{ session.correct || 0 }}</strong></div>
             <div class="rounded-lg border border-slate-700/70 bg-slate-900/40 p-2">Wrong <strong class="block text-rose-300">{{ session.wrong || 0 }}</strong></div>
             <div class="rounded-lg border border-slate-700/70 bg-slate-900/40 p-2">
-              {{ isDrill ? 'Score' : 'Peak' }}
-              <strong class="block" :class="isDrill ? 'text-amber-200' : 'text-violet-200'">{{ isDrill ? (session.score || 0) : `${session.peak || 0}%` }}</strong>
+              {{ isDrill ? 'Score' : isMixed ? 'Decks' : 'Peak' }}
+              <strong class="block" :class="isDrill ? 'text-amber-200' : 'text-violet-200'">{{ isDrill ? (session.score || 0) : isMixed ? (session.perDeck || []).length : `${session.peak || 0}%` }}</strong>
             </div>
           </div>
         </div>
@@ -60,6 +60,17 @@
           Time used <strong class="text-cyan-200">{{ timeUsedLabel }}</strong> ·
           Best score <strong class="text-amber-200">{{ session.bestScore || session.score || 0 }}</strong>
           <span v-if="session.totalDrills"> · Saved drills <strong class="text-emerald-200">{{ session.totalDrills }}</strong></span>
+        </template>
+        <template v-else-if="isMixed">
+          <div class="mb-2 text-xs uppercase tracking-wider text-slate-400">Per deck — L6 needs 90% on 10+ questions</div>
+          <ul class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            <li v-for="r in session.perDeck" :key="r.deck" class="flex justify-between gap-2 rounded border border-slate-700/60 px-2 py-1">
+              <span class="font-semibold">{{ deckName(r.deck) }}</span>
+              <span :class="r.accuracy >= 90 && r.correct + r.wrong >= 10 ? 'text-emerald-300' : 'text-slate-400'">
+                {{ r.accuracy }}% · {{ r.correct + r.wrong }} questions
+              </span>
+            </li>
+          </ul>
         </template>
         <template v-else>
           Mastery <strong class="text-cyan-200">{{ session.mastery || 0 }}%</strong> ·
@@ -118,14 +129,20 @@
 </template>
 
 <script>
+import { DECKS } from '../data/decks'
+
 export default {
   name: 'StatsView',
   props: { session: Object },
   computed: {
+    isMixed() {
+      return this.session?.mode === 'mixed'
+    },
     isDrill() {
       return this.session?.mode === 'drill'
     },
     modeLabel() {
+      if (this.session?.mode === 'mixed') return 'Mixed Deck Complete'
       return this.session?.mode === 'drill' ? 'Speed Drill Complete' : 'Standard Quiz Complete'
     },
     attempts() {
@@ -152,17 +169,18 @@ export default {
       return Math.max(0, Math.min(100, Math.round((usedMs / totalMs) * 100)))
     },
     outcomeRingStyle() {
-      const pct = this.isDrill ? this.accuracyPct : Number(this.session?.mastery || 0)
+      const pct = this.isDrill || this.isMixed ? this.accuracyPct : Number(this.session?.mastery || 0)
       return {
         background: `conic-gradient(#22d3ee ${pct * 3.6}deg, rgba(15,23,42,0.9) 0deg)`
       }
     },
     outcomeLabel() {
-      if (this.isDrill) return `${this.accuracyPct}%`
+      if (this.isDrill || this.isMixed) return `${this.accuracyPct}%`
       return `${Number(this.session?.mastery || 0)}%`
     },
     subOutcomeLabel() {
       if (this.isDrill) return `Score ${Number(this.session?.score || 0)}`
+      if (this.isMixed) return 'Accuracy across all decks'
       return `Peak ${Number(this.session?.peak || 0)}%`
     },
     drillAccuracyLabel() {
@@ -285,6 +303,9 @@ export default {
       const ms = Number(value || 0)
       if (!ms) return '—'
       return `${(ms / 1000).toFixed(2)}s`
+    },
+    deckName(deck) {
+      return DECKS.find((d) => d.deck === deck)?.name || deck
     },
     makeTrendCard(label, current, previous, unit = '', options = {}) {
       const invert = Boolean(options.invert)

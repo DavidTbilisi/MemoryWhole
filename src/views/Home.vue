@@ -61,6 +61,20 @@
       </button>
     </div>
 
+    <div class="mb-4 flex flex-col gap-2 rounded-xl border border-cyan-500/25 bg-slate-900/40 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <p class="text-sm text-slate-400">
+        <span class="text-slate-300 font-medium">🔀 Mixed deck</span>
+        — interleave several decks, a different one each question (automaticity L6 gate).
+      </p>
+      <button
+        type="button"
+        class="shrink-0 rounded-lg border border-cyan-500/45 bg-cyan-950/35 px-4 py-2.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-900/40 min-h-[44px]"
+        @click="$emit('open-mixed')"
+      >
+        Mix decks
+      </button>
+    </div>
+
     <h2 class="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">Decks</h2>
     <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <DeckCard v-for="(d, index) in decks" :key="d.deck" :deck="d.deck" :name="d.name" :count-text="d.count" :icon="d.icon" :focused="index === cursorIndex"

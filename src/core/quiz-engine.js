@@ -127,3 +127,63 @@ export function createQuizEngine(deck, dataMap) {
   loadQuestion()
   return { state, answer, next }
 }
+
+/**
+ * Mixed deck: interleaves several decks, a different deck on every question when possible.
+ * Each deck keeps its own engine, so options always come from the question's own deck
+ * (otherwise the answer format alone would give it away) and per-deck stats stay separate.
+ */
+export function createMixedQuizEngine(dataByDeck) {
+  const engines = Object.entries(dataByDeck || {}).map(([deck, data]) => createQuizEngine(deck, data))
+  if (engines.length < 2) throw new Error('Mixed deck needs at least 2 decks')
+
+  const fresh = new Set(engines)
+  let cur = null
+  const state = {
+    deck: '',
+    pool: engines.flatMap((e) => e.state.pool),
+    currentIndex: 0,
+    score: { correct: 0, wrong: 0 },
+    numStats: {},
+    byDeck: Object.fromEntries(engines.map((e) => [e.state.deck, e.state])),
+  }
+
+  function show() {
+    const s = cur.state
+    Object.assign(state, {
+      deck: s.deck,
+      currentNum: s.currentNum,
+      currentPrompt: s.currentPrompt,
+      currentAnswer: s.currentAnswer,
+      currentImages: s.currentImages,
+      options: s.options,
+      answered: s.answered,
+      feedback: s.feedback,
+      numStats: s.numStats,
+    })
+  }
+
+  function pickNext() {
+    const others = engines.filter((e) => e !== cur)
+    cur = others[Math.floor(Math.random() * others.length)]
+    // A new engine already loaded its first (most urgent) question.
+    if (fresh.has(cur)) fresh.delete(cur)
+    else cur.next()
+    show()
+  }
+
+  function answer(opt, responseMs = 0) {
+    const result = cur.answer(opt, responseMs)
+    if (typeof result === 'boolean') state.score[result ? 'correct' : 'wrong'] += 1
+    show()
+    return result
+  }
+
+  function next() {
+    state.currentIndex += 1
+    pickNext()
+  }
+
+  pickNext()
+  return { state, answer, next }
+}

@@ -24,4 +24,12 @@ describe('automaticityFromStats', () => {
   it('only counts the last 100 answers', () => {
     expect(automaticityFromStats([session(100, 50), session(100, 100)], []).level).toBe(3)
   })
+  it('needs 90% on 10+ of the deck\'s questions in a mixed session for L6', () => {
+    const quiz = [session(100, 95)]
+    const drills = [drill(19, 1)]
+    expect(automaticityFromStats(quiz, drills, []).level).toBe(5)
+    expect(automaticityFromStats(quiz, drills, [drill(6, 0)]).level).toBe(5)
+    expect(automaticityFromStats(quiz, drills, [drill(17, 3)]).level).toBe(5)
+    expect(automaticityFromStats(quiz, drills, [drill(10, 1)]).level).toBe(6)
+  })
 })
