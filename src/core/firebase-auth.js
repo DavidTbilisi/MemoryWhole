@@ -6,7 +6,8 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore'
+import { getFirestore, doc, getDoc, writeBatch } from 'firebase/firestore'
+import { splitChunks } from './storage'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBxV-rLc-Wf9R2pv1zGlklzJFBIkhFLHzk',
@@ -43,10 +44,19 @@ export function getFirestoreDb() {
   return db
 }
 
+// Firestore caps a document at 1 MiB, and uploaded pictures make deckImages bigger than that.
+// Values are split across `key`, `key#1`, ...; 300k chars stay under 1 MiB even at 3 bytes per char.
+const CHUNK_CHARS = 300000
+
 export async function saveUserData(key, value) {
   const user = auth.currentUser
   if (!user) return
-  await setDoc(doc(db, 'users', user.uid, 'data', key), { v: JSON.stringify(value || {}) })
+  const parts = splitChunks(JSON.stringify(value || {}), CHUNK_CHARS)
+  const batch = writeBatch(db)
+  parts.forEach((v, i) => {
+    batch.set(doc(db, 'users', user.uid, 'data', i ? `${key}#${i}` : key), i ? { v } : { v, parts: parts.length })
+  })
+  await batch.commit()
 }
 
 export async function loadUserData(key) {
@@ -56,5 +66,9 @@ export async function loadUserData(key) {
   // Errors propagate: a failed read must abort the sync, or the merge would overwrite cloud data with local.
   const snap = await getDoc(doc(db, 'users', user.uid, 'data', key))
   if (!snap.exists()) return null
-  return JSON.parse(snap.data().v)
+  const { v, parts = 1 } = snap.data()
+  const rest = await Promise.all(
+    Array.from({ length: parts - 1 }, (_, i) => getDoc(doc(db, 'users', user.uid, 'data', `${key}#${i + 1}`))),
+  )
+  return JSON.parse(v + rest.map((s) => s.data().v).join(''))
 }

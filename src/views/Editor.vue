@@ -697,13 +697,30 @@ export default {
     onDropImage(row, event) {
       const file = event?.dataTransfer?.files?.[0]
       if (!file || !file.type.startsWith('image/')) return
-      const reader = new FileReader()
-      reader.onload = () => {
-        row.image = String(reader.result || '')
-        this.clearInvalidFlag(row.key)
-        this.pushHistory()
+      this.setRowImage(row, file)
+    },
+    // Phone photos are megabytes; a 512px WebP is ~30 KB and keeps localStorage and the cloud copy small.
+    async setRowImage(row, file) {
+      let url
+      try {
+        if (/svg|gif/.test(file.type)) throw new Error('keep as is')
+        const bmp = await createImageBitmap(file)
+        const scale = Math.min(1, 512 / Math.max(bmp.width, bmp.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(bmp.width * scale)
+        canvas.height = Math.round(bmp.height * scale)
+        canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height)
+        url = canvas.toDataURL('image/webp', 0.8)
+      } catch {
+        url = await new Promise((resolve) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result || ''))
+          reader.readAsDataURL(file)
+        })
       }
-      reader.readAsDataURL(file)
+      row.image = url
+      this.clearInvalidFlag(row.key)
+      this.pushHistory()
     },
     onUploadFile(event) {
       const file = event?.target?.files?.[0]
@@ -720,13 +737,7 @@ export default {
         return
       }
 
-      const reader = new FileReader()
-      reader.onload = () => {
-        row.image = String(reader.result || '')
-        this.clearInvalidFlag(row.key)
-        this.pushHistory()
-      }
-      reader.readAsDataURL(file)
+      this.setRowImage(row, file)
       if (event?.target) event.target.value = ''
     },
     async onImportFile(event) {
